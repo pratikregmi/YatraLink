@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig } from 'axios'
+import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
 export type UserResponse = {
   id: number
@@ -17,12 +17,25 @@ export type ProviderResponse = {
   bio: string
   years_experience: number
   daily_rate: string | null
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'
 }
 
 const ACCESS_TOKEN_STORAGE_KEY = 'yatra-link-access-token'
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
 let inMemoryAccessToken: string | null = null
+
+function getCsrfToken() {
+  if (typeof document === 'undefined') {
+    return null
+  }
+
+  const csrfCookie = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('csrf_token='))
+
+  return csrfCookie ? decodeURIComponent(csrfCookie.slice('csrf_token='.length)) : null
+}
 
 function getStoredAccessToken() {
   if (typeof window === 'undefined') {
@@ -99,11 +112,24 @@ function isUnauthenticatedAuthEndpoint(url: string | undefined) {
   return /\/auth\/(?:refresh|logout|login|signup|(?:tourist|guide)\/(?:login|signup))\/?$/.test(path)
 }
 
+function addCsrfHeader(config: InternalAxiosRequestConfig) {
+  const csrfToken = getCsrfToken()
+  if (!csrfToken) {
+    return config
+  }
+
+  config.headers = axios.AxiosHeaders.from({
+    ...(config.headers ?? {}),
+    'X-CSRF-Token': csrfToken,
+  })
+  return config
+}
+
 apiClient.interceptors.request.use((config) => {
   const token = getStoredAccessToken()
 
   if (!token) {
-    return config
+    return addCsrfHeader(config)
   }
 
   config.headers = axios.AxiosHeaders.from({
@@ -111,8 +137,10 @@ apiClient.interceptors.request.use((config) => {
     Authorization: `Bearer ${token}`,
   })
 
-  return config
+  return addCsrfHeader(config)
 })
+
+refreshClient.interceptors.request.use(addCsrfHeader)
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -209,6 +237,8 @@ export async function signupTourist(payload: {
   password: string
   password_confirmation: string
   role?: 'TOURIST' | 'LOCAL_GUIDE'
+  consent_given: boolean
+  service_category?: ProviderCategory
 }) {
   const role = payload.role ?? 'TOURIST'
   const endpoint = role === 'LOCAL_GUIDE' ? '/auth/guide/signup' : '/auth/tourist/signup'
@@ -251,6 +281,8 @@ export async function signupUser(payload: {
   password: string
   password_confirmation?: string
   role?: 'TOURIST' | 'LOCAL_GUIDE'
+  consent_given: boolean
+  service_category?: ProviderCategory
 }) {
   return signupTourist({
     full_name: payload.full_name,
@@ -258,6 +290,8 @@ export async function signupUser(payload: {
     password: payload.password,
     password_confirmation: payload.password_confirmation ?? payload.password,
     role: payload.role,
+    consent_given: payload.consent_given,
+    service_category: payload.service_category,
   })
 }
 

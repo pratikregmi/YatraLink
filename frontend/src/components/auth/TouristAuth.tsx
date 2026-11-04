@@ -12,8 +12,10 @@ type TouristAuthProps = {
     email: string
     password: string
     password_confirmation: string
+    consent_given: boolean
+    service_category: string
   }
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void
   error: string
   loading: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -112,6 +114,23 @@ export function TouristAuth({
                 placeholder="Re-enter your password"
                 required
               />
+            </label>
+            {selectedRole === 'guide' && (
+              <label className="auth-field">
+                <span>Initial service category</span>
+                <select name="service_category" value={form.service_category} onChange={onChange} required>
+                  <option value="">Choose a category</option>
+                  <option value="guide">Local guide</option>
+                  <option value="sherpa">Sherpa</option>
+                  <option value="trekking_guide">Trekking guide</option>
+                  <option value="porter">Porter</option>
+                  <option value="driver">Driver</option>
+                </select>
+              </label>
+            )}
+            <label className="auth-consent-field">
+              <input type="checkbox" name="consent_given" checked={form.consent_given} onChange={onChange} required />
+              <span>I agree to the YatraLink terms and privacy policy.</span>
             </label>
           </>
         )}

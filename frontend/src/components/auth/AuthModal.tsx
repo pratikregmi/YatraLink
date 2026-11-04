@@ -12,6 +12,9 @@ type AuthView = 'role' | 'signup' | 'login'
 
 type AuthModalProps = {
   isOpen: boolean
+  navigate: (path: string) => void
+  initialRole?: 'tourist' | 'guide'
+  initialMode?: AuthMode
   onClose: () => void
   onAuthenticated: (user: UserResponse) => void
   onLogout: () => void
@@ -23,13 +26,24 @@ const initialForm = {
   email: '',
   password: '',
   password_confirmation: '',
+  consent_given: false,
+  service_category: '',
 }
 
-export function AuthModal({ isOpen, onClose, onAuthenticated, onLogout, user }: AuthModalProps) {
+export function AuthModal({
+  isOpen,
+  navigate,
+  initialRole,
+  initialMode,
+  onClose,
+  onAuthenticated,
+  onLogout,
+  user,
+}: AuthModalProps) {
   const { login, signup } = useAuth()
-  const [view, setView] = useState<AuthView>('role')
-  const [mode, setMode] = useState<AuthMode>('signup')
-  const [selectedRole, setSelectedRole] = useState<'tourist' | 'guide'>('tourist')
+  const [view, setView] = useState<AuthView>(initialRole && initialMode ? initialMode : 'role')
+  const [mode, setMode] = useState<AuthMode>(initialMode ?? 'signup')
+  const [selectedRole, setSelectedRole] = useState<'tourist' | 'guide'>(initialRole ?? 'tourist')
   const [form, setForm] = useState(initialForm)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -60,10 +74,12 @@ export function AuthModal({ isOpen, onClose, onAuthenticated, onLogout, user }: 
     }
   }, [isOpen])
 
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm((current) => ({
       ...current,
-      [event.target.name]: event.target.value,
+      [event.target.name]: event.target instanceof HTMLInputElement && event.target.type === 'checkbox'
+        ? event.target.checked
+        : event.target.value,
     }))
   }
 
@@ -87,6 +103,10 @@ export function AuthModal({ isOpen, onClose, onAuthenticated, onLogout, user }: 
           password: form.password,
           password_confirmation: form.password_confirmation,
           role: selectedRoleValue,
+          consent_given: form.consent_given,
+          service_category: selectedRole === 'guide'
+            ? form.service_category as 'guide' | 'sherpa' | 'trekking_guide' | 'porter' | 'driver'
+            : undefined,
         })
         onAuthenticated(profile)
         setForm(initialForm)
@@ -120,12 +140,14 @@ export function AuthModal({ isOpen, onClose, onAuthenticated, onLogout, user }: 
             setView('signup')
             setMode('signup')
             setError('')
+            navigate('/tourist/signup')
           }}
           onSelectGuide={() => {
             setSelectedRole('guide')
             setView('signup')
             setMode('signup')
             setError('')
+            navigate('/guide/signup')
           }}
         />
       )
@@ -139,11 +161,14 @@ export function AuthModal({ isOpen, onClose, onAuthenticated, onLogout, user }: 
           setMode(nextMode)
           setError('')
           setView(nextMode)
+          navigate(`/${selectedRole}/${nextMode}`)
         }}
         onBack={() => {
           setError('')
           setSelectedRole('tourist')
+          setMode('signup')
           setView('role')
+          navigate('/')
         }}
         form={form}
         onChange={handleInputChange}

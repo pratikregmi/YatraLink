@@ -8,6 +8,7 @@ const initialForm = {
   email: '',
   password: '',
   password_confirmation: '',
+  consent_given: false,
 }
 
 type SignupPageProps = {
@@ -42,7 +43,7 @@ export function SignupPage({ navigate }: SignupPageProps) {
         return
       }
 
-      await signup(form)
+      await signup({ ...form, consent_given: form.consent_given })
       navigate('/account')
     } catch (submissionError) {
       setError(getApiErrorMessage(submissionError, 'Unable to create account. Please try again.'))
@@ -69,6 +70,17 @@ export function SignupPage({ navigate }: SignupPageProps) {
               placeholder="Your name"
               required
             />
+          </label>
+
+          <label className="auth-consent-field">
+            <input
+              type="checkbox"
+              name="consent_given"
+              checked={form.consent_given}
+              onChange={(event) => setForm((current) => ({ ...current, consent_given: event.target.checked }))}
+              required
+            />
+            <span>I agree to the YatraLink terms and privacy policy.</span>
           </label>
 
           <label>

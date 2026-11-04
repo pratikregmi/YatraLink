@@ -54,9 +54,12 @@ const services = [
 
 function App() {
   const { user, loading, logout, refreshCurrentUser } = useAuth()
-  const [authOpen, setAuthOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(() =>
+    /^\/(?:tourist|guide)\/(?:signup|login)$/.test(window.location.pathname),
+  )
   const [path, setPath] = useState(window.location.pathname)
   const [providerProfile, setProviderProfile] = useState<{ userId: number; exists: boolean } | null>(null)
+  const roleAuthRoute = path.match(/^\/(tourist|guide)\/(signup|login)$/)
 
   useEffect(() => {
     if (!user || user.role !== 'TOURIST') {
@@ -429,7 +432,19 @@ function App() {
       </footer>
       <AuthModal
         isOpen={authOpen}
-        onClose={() => setAuthOpen(false)}
+        navigate={navigate}
+        initialRole={
+          roleAuthRoute ? (roleAuthRoute[1] === 'guide' ? 'guide' : 'tourist') : undefined
+        }
+        initialMode={
+          roleAuthRoute ? (roleAuthRoute[2] === 'login' ? 'login' : 'signup') : undefined
+        }
+        onClose={() => {
+          setAuthOpen(false)
+          if (roleAuthRoute) {
+            navigate('/')
+          }
+        }}
         onAuthenticated={(profile) => {
           void profile
           setAuthOpen(false)

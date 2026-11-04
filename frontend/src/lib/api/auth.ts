@@ -13,6 +13,8 @@ export type SignupPayload = {
   password: string
   password_confirmation: string
   role?: AuthRole
+  consent_given: boolean
+  service_category?: 'guide' | 'sherpa' | 'trekking_guide' | 'porter' | 'driver'
 }
 
 export type LoginPayload = {

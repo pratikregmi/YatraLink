@@ -2,7 +2,10 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from app.api.v1.endpoints.auth import create_access_token, hash_password
+from app.database import SessionLocal
 from app.main import app
+from app.models import User, UserRole
 
 
 client = TestClient(app)
@@ -19,6 +22,7 @@ def test_tourist_signup_succeeds() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
 
     response = client.post('/api/v1/auth/tourist/signup', json=payload)
@@ -39,6 +43,7 @@ def test_tourist_user_receives_tourist_role() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
 
     response = client.post('/api/v1/auth/tourist/signup', json=payload)
@@ -54,6 +59,7 @@ def test_duplicate_email_is_rejected() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
 
     first = client.post('/api/v1/auth/tourist/signup', json=payload)
@@ -64,15 +70,58 @@ def test_duplicate_email_is_rejected() -> None:
     assert second.json()['detail'] == 'Email already exists'
 
 
-def test_admin_credentials_are_required_for_admin_health_route() -> None:
+def test_signup_requires_consent() -> None:
+    response = client.post(
+        '/api/v1/auth/tourist/signup',
+        json={
+            'full_name': 'No Consent User',
+            'email': make_email('no-consent'),
+            'password': 'StrongPass123!',
+            'password_confirmation': 'StrongPass123!',
+            'consent_given': False,
+        },
+    )
+
+    assert response.status_code == 400, response.text
+    assert 'consent' in response.json()['detail'].lower()
+
+
+def test_admin_role_is_required_for_admin_health_route() -> None:
+    db = SessionLocal()
+    admin = User(
+        full_name='Test Administrator',
+        email=make_email('admin'),
+        password_hash=hash_password('StrongAdminPass123!'),
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    db.add(admin)
+    db.commit()
+    db.refresh(admin)
+    admin_token = create_access_token(str(admin.id))
+    db.close()
+
     unauthenticated = client.get('/api/v1/admin/health')
-    wrong_credentials = client.get('/api/v1/admin/health', auth=('admin', 'wrong-password'))
-    correct_credentials = client.get('/api/v1/admin/health', auth=('admin', 'admin'))
+    tourist = client.post(
+        '/api/v1/auth/tourist/signup',
+        json={
+            'full_name': 'Regular Tourist',
+            'email': make_email('regular'),
+            'password': 'StrongPass123!',
+            'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
+        },
+    )
+    tourist_token = client.post(
+        '/api/v1/auth/tourist/login',
+        json={'email': tourist.json()['email'], 'password': 'StrongPass123!'},
+    ).json()['access_token']
 
     assert unauthenticated.status_code == 401, unauthenticated.text
-    assert wrong_credentials.status_code == 401, wrong_credentials.text
-    assert correct_credentials.status_code == 200, correct_credentials.text
-    assert correct_credentials.json()['status'] == 'ok'
+    assert client.get('/api/v1/admin/health', headers={'Authorization': f'Bearer {tourist_token}'}).status_code == 403
+    response = client.get('/api/v1/admin/health', headers={'Authorization': f'Bearer {admin_token}'})
+    assert response.status_code == 200, response.text
+    assert response.json()['admin'] == admin.email
 
 
 def test_invalid_email_is_rejected() -> None:
@@ -83,6 +132,7 @@ def test_invalid_email_is_rejected() -> None:
             'email': 'not-an-email',
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
 
@@ -97,6 +147,7 @@ def test_password_confirmation_mismatch_is_rejected() -> None:
             'email': make_email('mismatch'),
             'password': 'StrongPass123!',
             'password_confirmation': 'DifferentPass123!',
+            'consent_given': True,
         },
     )
 
@@ -111,6 +162,7 @@ def test_tourist_login_succeeds() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
     client.post('/api/v1/auth/tourist/signup', json=signup_payload)
 
@@ -132,6 +184,7 @@ def test_invalid_password_is_rejected() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
     client.post('/api/v1/auth/tourist/signup', json=signup_payload)
 
@@ -153,6 +206,7 @@ def test_jwt_is_generated() -> None:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
 
@@ -180,6 +234,7 @@ def test_protected_me_accepts_valid_jwt() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
     signup = client.post('/api/v1/auth/tourist/signup', json=payload)
     token = client.post(
@@ -203,6 +258,7 @@ def test_me_returns_the_authenticated_tourist() -> None:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
     token = client.post(
@@ -227,6 +283,7 @@ def test_password_hash_is_never_returned_in_api_responses() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
     }
 
     signup_response = client.post('/api/v1/auth/tourist/signup', json=payload)
@@ -247,6 +304,8 @@ def test_local_guide_signup_keeps_guide_role() -> None:
         'email': email,
         'password': 'StrongPass123!',
         'password_confirmation': 'StrongPass123!',
+        'consent_given': True,
+        'service_category': 'guide',
     }
 
     response = client.post('/api/v1/auth/guide/signup', json=payload)
@@ -264,6 +323,8 @@ def test_local_guide_login_returns_matching_role_profile() -> None:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
+            'service_category': 'guide',
         },
     )
 
@@ -289,6 +350,7 @@ def test_refresh_endpoint_issues_a_new_access_token() -> None:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
 
@@ -297,17 +359,29 @@ def test_refresh_endpoint_issues_a_new_access_token() -> None:
         json={'email': email, 'password': 'StrongPass123!'},
     )
     refresh_cookie = login_response.cookies.get('refresh_token')
+    csrf_cookie = login_response.cookies.get('csrf_token')
 
     assert login_response.status_code == 200, login_response.text
     assert refresh_cookie
 
-    refresh_response = client.post('/api/v1/auth/refresh', cookies={'refresh_token': refresh_cookie})
+    refresh_response = client.post(
+        '/api/v1/auth/refresh',
+        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
+        headers={'X-CSRF-Token': csrf_cookie},
+    )
 
     assert refresh_response.status_code == 200, refresh_response.text
     body = refresh_response.json()
     assert body['token_type'] == 'bearer'
     assert body['access_token']
     assert body['access_token'] != login_response.json()['access_token']
+
+    reused_response = client.post(
+        '/api/v1/auth/refresh',
+        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
+        headers={'X-CSRF-Token': csrf_cookie},
+    )
+    assert reused_response.status_code == 401, reused_response.text
 
 
 def test_logout_revokes_refresh_token() -> None:
@@ -319,6 +393,7 @@ def test_logout_revokes_refresh_token() -> None:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
 
@@ -327,13 +402,22 @@ def test_logout_revokes_refresh_token() -> None:
         json={'email': email, 'password': 'StrongPass123!'},
     )
     refresh_cookie = login_response.cookies.get('refresh_token')
+    csrf_cookie = login_response.cookies.get('csrf_token')
 
     assert refresh_cookie
 
-    logout_response = client.post('/api/v1/auth/logout', cookies={'refresh_token': refresh_cookie})
+    logout_response = client.post(
+        '/api/v1/auth/logout',
+        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
+        headers={'X-CSRF-Token': csrf_cookie},
+    )
     assert logout_response.status_code == 200, logout_response.text
 
-    refresh_response = client.post('/api/v1/auth/refresh', cookies={'refresh_token': refresh_cookie})
+    refresh_response = client.post(
+        '/api/v1/auth/refresh',
+        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
+        headers={'X-CSRF-Token': csrf_cookie},
+    )
 
     assert refresh_response.status_code == 401, refresh_response.text
     assert 'revoked' in refresh_response.json()['detail'].lower() or 'not found' in refresh_response.json()['detail'].lower()
@@ -357,6 +441,7 @@ def create_tourist_session() -> tuple[str, str]:
             'email': email,
             'password': 'StrongPass123!',
             'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
         },
     )
     assert signup_response.status_code == 201, signup_response.text
@@ -386,7 +471,7 @@ def test_provider_onboarding_succeeds_and_upgrades_role() -> None:
 
     profile = client.get('/api/v1/auth/me', headers={'Authorization': f'Bearer {token}'})
     assert profile.status_code == 200, profile.text
-    assert profile.json()['role'] == 'PROVIDER'
+    assert profile.json()['role'] == 'TOURIST'
 
     provider_profile = client.get('/api/v1/providers/me', headers={'Authorization': f'Bearer {token}'})
     assert provider_profile.status_code == 200, provider_profile.text

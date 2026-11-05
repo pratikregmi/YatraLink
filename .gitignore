@@ -3,6 +3,11 @@ venv/
 .venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pytype/
 
 # Node
 node_modules/
@@ -15,13 +20,36 @@ dist-ssr/
 !.env.example
 
 # Database
+yatraone.db
 *.db
+*.db-*
+*.db.*
 *.sqlite
+*.sqlite-*
+*.sqlite.*
 *.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+
+# Local database backups and SQLite runtime files
+*.backup
+*.backup-*
+*.backup*
+*.dump
+*.sql.bak
+*-wal
+*-shm
+*-journal
 
 # Logs
 *.log
 logs/
+
+# Test and coverage output
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 # macOS
 .DS_Store

@@ -53,6 +53,20 @@ source ../.venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
+Run the first administrator bootstrap only after applying migrations, with
+credentials supplied through the environment. The command is idempotent for an
+existing administrator email and never prints the password:
+
+```bash
+cd /workspaces/YatraLink/backend
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='use-a-long-secret' \
+  ../.venv/bin/python -m app.commands.bootstrap_admin
+```
+
+The application no longer creates tables during import. A database created by
+the previous `create_all()` startup behavior must be backed up and carefully
+brought under Alembic management before starting the updated API.
+
 ### Verification before push or PR
 
 Run backend commands from `backend/` so the `app` package is importable:

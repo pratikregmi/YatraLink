@@ -8,7 +8,7 @@ git pull --ff-only
 
 # 2. Create or repair the local Python environment, then install dependencies.
 if [ ! -x .venv/bin/python ]; then /usr/local/bin/python3 -m venv --clear --copies .venv; fi
-.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 
 # 3. Install frontend dependencies and apply database migrations.
 cd frontend
@@ -20,7 +20,7 @@ cd ../backend
 # Backend:
 # cd /workspaces/YatraLink/backend
 # source ../.venv/bin/activate
-# uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+#python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 #
 # Frontend:
 # cd /workspaces/YatraLink/frontend

@@ -1,23 +1,48 @@
-import hashlib
-from datetime import datetime, timedelta, timezone
+"""Authentication HTTP routes and FastAPI security dependencies."""
+
 from typing import Annotated
-from uuid import uuid4
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from passlib.context import CryptContext
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 from sqlalchemy.orm import Session
 
+from app.application.exceptions import ApplicationError
+from app.application.services.auth_service import (
+    AuthService,
+    create_access_token,
+)
 from app.config import get_settings
 from app.database import SessionLocal
-from app.models import RefreshToken, User
+from app.infrastructure.repositories.user_repository import UserRepository
+from app.infrastructure.security.csrf import (
+    CSRF_COOKIE_NAME,
+    require_csrf_for_cookie_auth,
+    set_refresh_cookie,
+)
+from app.infrastructure.security.password_hasher import hash_password
+from app.infrastructure.security.jwt_service import decode_access_token
+from app.models import ProviderCategory, User, UserRole
+
 
 settings = get_settings()
-pwd_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
 security = HTTPBearer(auto_error=False)
 router = APIRouter()
+
+__all__ = [
+    'SignupRequest',
+    'LoginRequest',
+    'TokenResponse',
+    'UserResponse',
+    'get_db',
+    'hash_password',
+    'create_access_token',
+    'get_current_user',
+    'require_role',
+    'require_admin',
+    'create_user_for_role',
+]
 
 
 class SignupRequest(BaseModel):
@@ -25,6 +50,8 @@ class SignupRequest(BaseModel):
     email: EmailStr
     password: str
     password_confirmation: str
+    consent_given: bool = False
+    service_category: ProviderCategory | None = None
 
     @field_validator('full_name')
     @classmethod
@@ -53,6 +80,27 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class EmailVerificationRequest(BaseModel):
+    token: str
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str
+    password: str
+    password_confirmation: str
+
+    @field_validator('password')
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if len(value) < 8 or not any(char.isupper() for char in value) or not any(char.isdigit() for char in value) or not any(char in '!@#$%^&*()_+-=[]{}|;:,.<>?~' for char in value):
+            raise ValueError('Password must be at least 8 characters and contain uppercase, number, and special character')
+        return value
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = 'bearer'
@@ -64,6 +112,8 @@ class UserResponse(BaseModel):
     email: str
     role: str
     is_active: bool
+    consent_at: object | None = None
+    email_verified_at: object | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -76,69 +126,12 @@ def get_db():
         db.close()
 
 
-def verify_password(plain_password: str, password_hash: str) -> bool:
-    return pwd_context.verify(plain_password, password_hash)
+def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
+    return AuthService(db)
 
 
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
-
-
-def hash_refresh_token(token: str) -> str:
-    return hashlib.sha256(token.encode('utf-8')).hexdigest()
-
-
-def to_utc_datetime(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
-
-
-def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
-    issued_at = datetime.now(timezone.utc)
-    expire = issued_at + (expires_delta or timedelta(minutes=settings.jwt_access_token_expire_minutes))
-    payload = {'sub': subject, 'type': 'access', 'iat': issued_at, 'jti': uuid4().hex, 'exp': expire}
-    return jwt.encode(payload, settings.jwt_access_token_secret_key, algorithm=settings.jwt_algorithm)
-
-
-def create_refresh_token(subject: str, expires_delta: timedelta | None = None) -> str:
-    issued_at = datetime.now(timezone.utc)
-    expire = issued_at + (expires_delta or timedelta(days=settings.jwt_refresh_token_expire_days))
-    payload = {'sub': subject, 'type': 'refresh', 'iat': issued_at, 'jti': uuid4().hex, 'exp': expire}
-    return jwt.encode(payload, settings.jwt_refresh_token_secret_key, algorithm=settings.jwt_algorithm)
-
-
-def set_refresh_cookie(response: Response, refresh_token: str) -> None:
-    response.set_cookie(
-        key='refresh_token',
-        value=refresh_token,
-        httponly=True,
-        secure=False,
-        samesite='lax',
-        path='/',
-        max_age=settings.jwt_refresh_token_expire_days * 24 * 60 * 60,
-    )
-
-
-def revoke_refresh_token(db: Session, refresh_token: str) -> bool:
-    if not refresh_token:
-        return False
-
-    token_hash = hash_refresh_token(refresh_token)
-    record = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
-    if record is None:
-        return False
-    if record.revoked_at is None:
-        record.revoked_at = datetime.now(timezone.utc)
-    db.commit()
-    return True
-
-
-def get_user_by_email(db: Session, email: str) -> User | None:
-    normalized_email = email.strip().lower()
-    return db.query(User).filter(User.email == normalized_email).first()
+def _raise_application_error(error: ApplicationError) -> None:
+    raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
 def get_current_user(
@@ -148,31 +141,30 @@ def get_current_user(
     if credentials is None or not credentials.credentials:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Not authenticated')
 
-    token = credentials.credentials
-
     try:
-        payload = jwt.decode(
-            token,
-            settings.jwt_access_token_secret_key,
-            algorithms=[settings.jwt_algorithm],
-        )
+        payload = decode_access_token(credentials.credentials)
         user_id = payload.get('sub')
         if payload.get('type') != 'access':
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token type')
         if user_id is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid token')
-    except jwt.PyJWTError as exc:
+        user_id = int(user_id)
+    except HTTPException:
+        raise
+    except (jwt.PyJWTError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid or expired token') from exc
 
-    user = db.query(User).filter(User.id == int(user_id)).first()
+    user = UserRepository(db).get_by_id(user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='User not found')
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Account is inactive')
+    if settings.email_verification_required and user.email_verified_at is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Email verification required')
     return user
 
 
-def require_role(role: str):
+def require_role(role: UserRole):
     def dependency(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role != role:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Not authorized')
@@ -181,73 +173,70 @@ def require_role(role: str):
     return dependency
 
 
-def create_user_for_role(payload: SignupRequest, db: Session, role: str) -> User:
-    if payload.password != payload.password_confirmation:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Password confirmation does not match')
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Administrator access required')
+    return current_user
 
-    normalized_email = payload.email.strip().lower()
-    if get_user_by_email(db, normalized_email):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Email already exists')
 
-    user = User(
-        full_name=payload.full_name.strip(),
-        email=normalized_email,
-        password_hash=hash_password(payload.password),
-        role=role,
-        is_active=True,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+def create_user_for_role(
+    payload: SignupRequest,
+    db: Session,
+    role: UserRole,
+    created_by_user_id: int | None = None,
+) -> User:
+    try:
+        user = AuthService(db).create_user(
+            full_name=payload.full_name,
+            email=payload.email,
+            password=payload.password,
+            password_confirmation=payload.password_confirmation,
+            consent_given=payload.consent_given,
+            role=role,
+            service_category=payload.service_category,
+            created_by_user_id=created_by_user_id,
+        )
+        if settings.email_verification_required:
+            AuthService(db).issue_email_verification(user)
+        return user
+    except ApplicationError as error:
+        _raise_application_error(error)
+    raise AssertionError('unreachable')
 
 
 @router.post('/tourist/signup', response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def signup_tourist(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
-    return create_user_for_role(payload=payload, db=db, role='TOURIST')
+    return create_user_for_role(payload=payload, db=db, role=UserRole.TOURIST)
 
 
 @router.post('/guide/signup', response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def signup_guide(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
-    return create_user_for_role(payload=payload, db=db, role='LOCAL_GUIDE')
+    return create_user_for_role(payload=payload, db=db, role=UserRole.LOCAL_GUIDE)
 
 
-def login_user_by_role(payload: LoginRequest, db: Session, role: str | None = None, response: Response | None = None) -> dict[str, str]:
-    user = get_user_by_email(db, payload.email)
-    if user is None or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid email or password')
-
-    if role is not None and user.role != role:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid role or credentials')
-
-    for token_record in db.query(RefreshToken).filter(
-        RefreshToken.user_id == user.id,
-        RefreshToken.revoked_at.is_(None),
-        RefreshToken.expires_at > datetime.now(timezone.utc),
-    ).all():
-        token_record.revoked_at = datetime.now(timezone.utc)
-
-    access_token = create_access_token(str(user.id))
-    refresh_token = create_refresh_token(str(user.id))
-    refresh_expires_at = datetime.now(timezone.utc) + timedelta(days=settings.jwt_refresh_token_expire_days)
-    refresh_token_hash = hash_refresh_token(refresh_token)
-    db.add(RefreshToken(user_id=user.id, token_hash=refresh_token_hash, expires_at=refresh_expires_at))
-    db.commit()
-
+def login_user_by_role(
+    payload: LoginRequest,
+    db: Session,
+    role: UserRole | None = None,
+    response: Response | None = None,
+) -> dict[str, str]:
+    try:
+        tokens = AuthService(db).login(payload.email, payload.password, role)
+    except ApplicationError as error:
+        _raise_application_error(error)
     if response is not None:
-        set_refresh_cookie(response, refresh_token)
-
-    return {'access_token': access_token, 'token_type': 'bearer'}
+        set_refresh_cookie(response, tokens.refresh_token)
+    return {'access_token': tokens.access_token, 'token_type': 'bearer'}
 
 
 @router.post('/tourist/login', response_model=TokenResponse)
 def login_tourist(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
-    return login_user_by_role(payload=payload, db=db, role='TOURIST', response=response)
+    return login_user_by_role(payload=payload, db=db, role=UserRole.TOURIST, response=response)
 
 
 @router.post('/guide/login', response_model=TokenResponse)
 def login_guide(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
-    return login_user_by_role(payload=payload, db=db, role='LOCAL_GUIDE', response=response)
+    return login_user_by_role(payload=payload, db=db, role=UserRole.LOCAL_GUIDE, response=response)
 
 
 @router.post('/refresh', response_model=TokenResponse)
@@ -255,50 +244,19 @@ def refresh_access_token(
     request: Request,
     response: Response,
     refresh_token: str | None = None,
-    db: Session = Depends(get_db),
+    csrf_header: str | None = Header(default=None, alias='X-CSRF-Token'),
+    service: AuthService = Depends(get_auth_service),
 ) -> dict[str, str]:
+    require_csrf_for_cookie_auth(request, csrf_header, refresh_token)
     token_value = refresh_token or request.cookies.get('refresh_token')
-
     if token_value is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Refresh token missing')
-
     try:
-        payload = jwt.decode(
-            token_value,
-            settings.jwt_refresh_token_secret_key,
-            algorithms=[settings.jwt_algorithm],
-        )
-        if payload.get('type') != 'refresh':
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid refresh token type')
-    except jwt.PyJWTError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid or expired refresh token') from exc
-
-    user_id = payload.get('sub')
-    if user_id is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid refresh token')
-
-    token_hash = hash_refresh_token(token_value)
-    stored_refresh = db.query(RefreshToken).filter(
-        RefreshToken.token_hash == token_hash,
-        RefreshToken.user_id == int(user_id),
-    ).first()
-
-    if stored_refresh is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Refresh token not found')
-    if to_utc_datetime(stored_refresh.revoked_at) is not None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Refresh token revoked')
-    expires_at = to_utc_datetime(stored_refresh.expires_at)
-    if expires_at is None or expires_at <= datetime.now(timezone.utc):
-        stored_refresh.revoked_at = datetime.now(timezone.utc)
-        db.commit()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Refresh token expired')
-
-    user = db.query(User).filter(User.id == int(user_id), User.is_active.is_(True)).first()
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='User not found')
-
-    new_access_token = create_access_token(str(user.id))
-    return {'access_token': new_access_token, 'token_type': 'bearer'}
+        tokens = service.refresh(token_value)
+    except ApplicationError as error:
+        _raise_application_error(error)
+    set_refresh_cookie(response, tokens.refresh_token)
+    return {'access_token': tokens.access_token, 'token_type': 'bearer'}
 
 
 @router.post('/logout')
@@ -306,13 +264,13 @@ def logout_user(
     request: Request,
     response: Response,
     refresh_token: str | None = None,
-    db: Session = Depends(get_db),
+    csrf_header: str | None = Header(default=None, alias='X-CSRF-Token'),
+    service: AuthService = Depends(get_auth_service),
 ) -> dict[str, str]:
-    token_value = refresh_token or request.cookies.get('refresh_token')
-    if token_value:
-        revoke_refresh_token(db, token_value)
-
+    require_csrf_for_cookie_auth(request, csrf_header, refresh_token)
+    service.logout(refresh_token or request.cookies.get('refresh_token'))
     response.delete_cookie(key='refresh_token', path='/')
+    response.delete_cookie(key=CSRF_COOKIE_NAME, path='/')
     return {'detail': 'Logged out successfully'}
 
 
@@ -323,9 +281,33 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
 
 @router.post('/login', response_model=TokenResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
-    return login_tourist(payload=payload, db=db, response=response)
+    return login_user_by_role(payload=payload, db=db, response=response)
 
 
 @router.get('/me', response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)) -> User:
     return current_user
+
+
+@router.post('/verify-email')
+def verify_email(payload: EmailVerificationRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    try:
+        AuthService(db).verify_email(payload.token)
+    except ApplicationError as error:
+        _raise_application_error(error)
+    return {'detail': 'Email verified successfully'}
+
+
+@router.post('/password-reset/request')
+def request_password_reset(payload: PasswordResetRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    AuthService(db).issue_password_reset(payload.email)
+    return {'detail': 'If the account exists, password reset instructions have been sent'}
+
+
+@router.post('/password-reset/confirm')
+def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    try:
+        AuthService(db).reset_password(payload.token, payload.password, payload.password_confirmation)
+    except ApplicationError as error:
+        _raise_application_error(error)
+    return {'detail': 'Password reset successfully'}

@@ -67,4 +67,4 @@ logs/
 # Coverage
 # -------------------------
 .coverage
-htmlcov/
+htmlcov/.env # skip if frontend/.gitignore already lists it

@@ -104,6 +104,7 @@ def downgrade() -> None:
     op.drop_table('admin_audit_logs')
 
     with op.batch_alter_table('providers', recreate='always') as batch_op:
+        batch_op.drop_constraint('providerstatus', type_='check')
         batch_op.drop_column('status')
 
     user_role_enum = sa.Enum(

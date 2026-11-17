@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { AuthModal } from './components/auth/AuthModal'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
@@ -57,6 +57,8 @@ function App() {
   const [authOpen, setAuthOpen] = useState(() =>
     /^\/(?:tourist|guide)\/(?:signup|login)$/.test(window.location.pathname),
   )
+  const authTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [path, setPath] = useState(window.location.pathname)
   const [providerProfile, setProviderProfile] = useState<{ userId: number; exists: boolean } | null>(null)
   const roleAuthRoute = path.match(/^\/(tourist|guide)\/(signup|login)$/)
@@ -148,31 +150,52 @@ function App() {
       <header className="navbar">
         <Logo />
 
-        <nav className="navigation">
-          <a href="#home">Home</a>
-          <a href="#explore">Explore</a>
-          <a href="#services">Services</a>
-          <a href="#about">About</a>
+        <nav id="primary-navigation" className={`navigation${menuOpen ? ' navigation--open' : ''}`}>
+          <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
+          <a href="#explore" onClick={() => setMenuOpen(false)}>Explore</a>
+          <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
+          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+          {user?.role === 'TOURIST' && !providerProfileLoading && !hasProviderProfile && (
+            <button
+              type="button"
+              className="navigation-provider"
+              onClick={() => {
+                setMenuOpen(false)
+                navigate('/provider/onboarding')
+              }}
+            >
+              Become a Provider
+            </button>
+          )}
         </nav>
-
-        {user?.role === 'TOURIST' && !providerProfileLoading && !hasProviderProfile && (
-          <button className="provider-nav-button" onClick={() => navigate('/provider/onboarding')}>
-            Become a Provider
-          </button>
-        )}
 
         <button
           className="get-started"
-          onClick={() => {
+          onClick={(event) => {
+            setMenuOpen(false)
             if (user) {
               navigate('/account')
               return
             }
 
+            authTriggerRef.current = event.currentTarget
             setAuthOpen(true)
           }}
         >
           {user ? 'My Account' : 'Get Started'}
+        </button>
+
+        <button
+          type="button"
+          className={`navigation-toggle${menuOpen ? ' navigation-toggle--open' : ''}`}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
+          onClick={() => setMenuOpen((current) => !current)}
+        >
+          <span />
+          <span />
+          <span />
         </button>
       </header>
 
@@ -388,7 +411,17 @@ function App() {
 
             <p>One app. One journey. One trusted network.</p>
 
-            <button className="final-button">
+            <button
+              className="final-button"
+              onClick={(event) => {
+                if (user) {
+                  navigate('/account')
+                  return
+                }
+                authTriggerRef.current = event.currentTarget
+                setAuthOpen(true)
+              }}
+            >
               Start exploring
               <span>→</span>
             </button>
@@ -397,10 +430,33 @@ function App() {
       </main>
 
       <footer className="footer">
+        <div className="footer-cta">
+          <div>
+            <span className="footer-kicker">YOUR NEXT JOURNEY</span>
+            <p>Find the local connection that makes Nepal feel closer.</p>
+          </div>
+          <button
+            type="button"
+            className="footer-cta-button"
+            onClick={(event) => {
+              if (user) {
+                navigate('/account')
+                return
+              }
+              authTriggerRef.current = event.currentTarget
+              setAuthOpen(true)
+            }}
+          >
+            {user ? 'My Account' : 'Get Started'}
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
         <div className="footer-main">
           <div className="footer-brand">
             <Logo />
             <p>Connecting travelers with trusted local people and services in Nepal.</p>
+            <span className="footer-note">Made for journeys that matter.</span>
           </div>
 
           <div className="footer-column">
@@ -444,6 +500,11 @@ function App() {
           if (roleAuthRoute) {
             navigate('/')
           }
+          window.requestAnimationFrame(() => {
+            const trigger = authTriggerRef.current
+              ?? document.querySelector<HTMLButtonElement>('.get-started')
+            trigger?.focus()
+          })
         }}
         onAuthenticated={(profile) => {
           void profile

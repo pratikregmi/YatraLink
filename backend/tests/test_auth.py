@@ -364,9 +364,10 @@ def test_refresh_endpoint_issues_a_new_access_token() -> None:
     assert login_response.status_code == 200, login_response.text
     assert refresh_cookie
 
+    client.cookies.set('refresh_token', refresh_cookie)
+    client.cookies.set('csrf_token', csrf_cookie)
     refresh_response = client.post(
         '/api/v1/auth/refresh',
-        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
         headers={'X-CSRF-Token': csrf_cookie},
     )
 
@@ -376,9 +377,10 @@ def test_refresh_endpoint_issues_a_new_access_token() -> None:
     assert body['access_token']
     assert body['access_token'] != login_response.json()['access_token']
 
+    client.cookies.set('refresh_token', refresh_cookie)
+    client.cookies.set('csrf_token', csrf_cookie)
     reused_response = client.post(
         '/api/v1/auth/refresh',
-        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
         headers={'X-CSRF-Token': csrf_cookie},
     )
     assert reused_response.status_code == 401, reused_response.text
@@ -406,16 +408,18 @@ def test_logout_revokes_refresh_token() -> None:
 
     assert refresh_cookie
 
+    client.cookies.set('refresh_token', refresh_cookie)
+    client.cookies.set('csrf_token', csrf_cookie)
     logout_response = client.post(
         '/api/v1/auth/logout',
-        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
         headers={'X-CSRF-Token': csrf_cookie},
     )
     assert logout_response.status_code == 200, logout_response.text
 
+    client.cookies.set('refresh_token', refresh_cookie)
+    client.cookies.set('csrf_token', csrf_cookie)
     refresh_response = client.post(
         '/api/v1/auth/refresh',
-        cookies={'refresh_token': refresh_cookie, 'csrf_token': csrf_cookie},
         headers={'X-CSRF-Token': csrf_cookie},
     )
 

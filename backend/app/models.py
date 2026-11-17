@@ -217,6 +217,7 @@ class Booking(Base):
 
 class ProviderAvailability(Base):
     __tablename__ = 'provider_availability'
+    __table_args__ = (UniqueConstraint('provider_id', 'day', name='uq_provider_availability_day'),)
 
     id = Column(Integer, primary_key=True, index=True)
     provider_id = Column(Integer, ForeignKey('providers.id', ondelete='CASCADE'), nullable=False, index=True)

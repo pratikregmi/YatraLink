@@ -37,6 +37,10 @@ function getCsrfToken() {
   return csrfCookie ? decodeURIComponent(csrfCookie.slice('csrf_token='.length)) : null
 }
 
+export function hasCsrfToken() {
+  return Boolean(getCsrfToken())
+}
+
 function getStoredAccessToken() {
   if (typeof window === 'undefined') {
     return inMemoryAccessToken
@@ -242,7 +246,14 @@ export async function signupTourist(payload: {
 }) {
   const role = payload.role ?? 'TOURIST'
   const endpoint = role === 'LOCAL_GUIDE' ? '/auth/guide/signup' : '/auth/tourist/signup'
-  const response = await apiClient.post(endpoint, payload)
+  const response = await apiClient.post(endpoint, {
+    full_name: payload.full_name,
+    email: payload.email,
+    password: payload.password,
+    password_confirmation: payload.password_confirmation,
+    consent_given: payload.consent_given,
+    service_category: payload.service_category,
+  })
   return response.data as UserResponse
 }
 
@@ -253,7 +264,11 @@ export async function loginTourist(payload: {
 }) {
   const role = payload.role ?? 'TOURIST'
   const endpoint = role === 'LOCAL_GUIDE' ? '/auth/guide/login' : '/auth/tourist/login'
-  const response = await apiClient.post(endpoint, payload, { withCredentials: true })
+  const response = await apiClient.post(
+    endpoint,
+    { email: payload.email, password: payload.password },
+    { withCredentials: true },
+  )
   setStoredAccessToken(response.data.access_token)
   return response.data as { access_token: string; token_type: string }
 }

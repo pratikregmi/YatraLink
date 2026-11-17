@@ -59,8 +59,11 @@ export function RoleSelection({ onSelectTourist, onSelectGuide }: RoleSelectionP
   return (
     <div className="auth-role-screen">
       <div className="auth-header-block">
-        <h2 className="auth-heading">How are you joining us?</h2>
-        <p className="auth-subtitle">Choose how you want to experience Nepal through YatraLink.</p>
+        <span className="auth-role-kicker">YOUR YATRALINK ACCOUNT</span>
+        <h2 id="auth-modal-title" className="auth-heading">Choose your experience</h2>
+        <p id="auth-modal-description" className="auth-subtitle">
+          Pick the option that best describes how you'll use YatraLink.
+        </p>
       </div>
 
       <div className="auth-role-grid">
@@ -118,7 +121,6 @@ export function RoleSelection({ onSelectTourist, onSelectGuide }: RoleSelectionP
             <div className="auth-role-header">
               <span className="auth-role-icon auth-role-icon--muted">{role.icon}</span>
               <span className="auth-role-status auth-role-status--disabled">
-                <span className="auth-role-prohibited">⛔</span>
                 {role.status}
               </span>
             </div>
@@ -135,7 +137,6 @@ export function RoleSelection({ onSelectTourist, onSelectGuide }: RoleSelectionP
           </button>
         ))}
 
-        <div aria-hidden="true" className="auth-role-spacer" />
       </div>
     </div>
   )

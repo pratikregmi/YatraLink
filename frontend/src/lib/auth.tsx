@@ -12,6 +12,7 @@ import {
 
 import {
   clearStoredAccessToken,
+  hasCsrfToken,
   logoutUser,
   refreshAccessToken,
   setStoredAccessToken,
@@ -84,6 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const token = getStoredToken()
 
       if (!token) {
+        if (!hasCsrfToken()) {
+          setUser(null)
+          setLoading(false)
+          return
+        }
+
         try {
           const refreshedToken = await refreshAccessToken()
           await fetchCurrentUser(refreshedToken)

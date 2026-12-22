@@ -174,6 +174,33 @@ class Provider(Base):
     )
 
     user = relationship('User', back_populates='provider_profile')
+    service_areas = relationship(
+        'ProviderServiceArea',
+        back_populates='provider',
+        cascade='all, delete-orphan',
+        order_by='ProviderServiceArea.id',
+    )
+
+    @property
+    def full_name(self) -> str:
+        return self.user.full_name if self.user is not None else ''
+
+    @property
+    def destinations(self) -> list[str]:
+        return [area.destination_slug for area in self.service_areas]
+
+
+class ProviderServiceArea(Base):
+    """A catalog destination (see app.features.explore.catalog) that a provider covers."""
+
+    __tablename__ = 'provider_service_areas'
+    __table_args__ = (UniqueConstraint('provider_id', 'destination_slug', name='uq_provider_service_area'),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    provider_id = Column(Integer, ForeignKey('providers.id', ondelete='CASCADE'), nullable=False, index=True)
+    destination_slug = Column(String(80), nullable=False, index=True)
+
+    provider = relationship('Provider', back_populates='service_areas')
 
 
 class Booking(Base):
@@ -213,6 +240,23 @@ class Booking(Base):
 
     tourist = relationship('User', foreign_keys=[tourist_id])
     provider = relationship('Provider', foreign_keys=[provider_id])
+    review = relationship('Review', uselist=False, viewonly=True)
+
+    @property
+    def tourist_name(self) -> str:
+        return self.tourist.full_name if self.tourist is not None else ''
+
+    @property
+    def provider_name(self) -> str:
+        return self.provider.full_name if self.provider is not None else ''
+
+    @property
+    def provider_category(self) -> str | None:
+        return self.provider.category.value if self.provider is not None else None
+
+    @property
+    def has_review(self) -> bool:
+        return self.review is not None
 
 
 class ProviderAvailability(Base):

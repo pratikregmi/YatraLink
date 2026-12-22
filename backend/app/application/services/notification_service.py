@@ -1,0 +1,132 @@
+"""Best-effort email notices for booking and profile events.
+
+A failed delivery is logged and never blocks the action that triggered it.
+"""
+
+import logging
+from datetime import timedelta
+
+from app.config import get_settings
+from app.infrastructure.mail.mailer import MailDeliveryError, Mailer, get_mailer
+from app.infrastructure.mail.templates import notification_email
+from app.models import Booking, BookingStatus, Provider, ProviderStatus
+
+logger = logging.getLogger(__name__)
+
+
+def _day(value) -> str:
+    return value.strftime('%d %b %Y')
+
+
+def _last_day(booking: Booking) -> str:
+    # Bookings end at midnight after the last included day.
+    end = booking.end_date
+    if end.hour == 0 and end.minute == 0 and end.date() > booking.start_date.date():
+        end = end - timedelta(days=1)
+    return _day(end)
+
+
+class NotificationService:
+    def __init__(self, mailer: Mailer | None = None):
+        self.settings = get_settings()
+        self.mailer = mailer or get_mailer(self.settings)
+
+    def _link(self, path: str) -> str:
+        return f'{self.settings.public_frontend_url}{path}'
+
+    def _send(self, *, recipient: str, content) -> None:
+        try:
+            self.mailer.send(recipient=recipient, subject=content.subject, body=content.text, html=content.html)
+        except MailDeliveryError:
+            logger.exception('Notification delivery failed for %s', content.subject)
+
+    def booking_requested(self, booking: Booking) -> None:
+        guide = booking.provider.user
+        dates = f'{_day(booking.start_date)} to {_last_day(booking)}'
+        paragraphs = [f'{booking.tourist.full_name} has requested a booking with you for {dates}.']
+        if booking.notes:
+            paragraphs.append(f'Their message: “{booking.notes}”')
+        paragraphs.append('Open your guide dashboard to accept or decline the request.')
+        self._send(
+            recipient=guide.email,
+            content=notification_email(
+                full_name=guide.full_name,
+                subject=f'New booking request from {booking.tourist.full_name}',
+                headline='You have a new booking request',
+                paragraphs=paragraphs,
+                button_label='Review the request',
+                link=self._link('/guide'),
+            ),
+        )
+
+    def booking_status_changed(self, booking: Booking, *, changed_by_provider: bool) -> None:
+        dates = f'{_day(booking.start_date)} to {_last_day(booking)}'
+        guide = booking.provider.user
+        tourist = booking.tourist
+        if changed_by_provider:
+            messages = {
+                BookingStatus.ACCEPTED: ('confirmed your booking', 'Your booking is confirmed'),
+                BookingStatus.DECLINED: ('declined your booking request', 'Your booking request was declined'),
+                BookingStatus.CANCELLED: ('cancelled your booking', 'Your booking was cancelled'),
+                BookingStatus.COMPLETED: ('marked your trip as completed', 'How was your trip?'),
+            }
+            if booking.status not in messages:
+                return
+            action, headline = messages[booking.status]
+            paragraphs = [f'{guide.full_name} has {action} for {dates}.']
+            if booking.status == BookingStatus.COMPLETED:
+                paragraphs.append('You can now leave a review to help other travelers.')
+            self._send(
+                recipient=tourist.email,
+                content=notification_email(
+                    full_name=tourist.full_name,
+                    subject=f'{headline} · YatraLink',
+                    headline=headline,
+                    paragraphs=paragraphs,
+                    button_label='Open My trips',
+                    link=self._link('/trips'),
+                ),
+            )
+        elif booking.status == BookingStatus.CANCELLED:
+            self._send(
+                recipient=guide.email,
+                content=notification_email(
+                    full_name=guide.full_name,
+                    subject=f'{tourist.full_name} cancelled their booking',
+                    headline='A booking was cancelled',
+                    paragraphs=[f'{tourist.full_name} cancelled their booking for {dates}.'],
+                    button_label='Open your dashboard',
+                    link=self._link('/guide'),
+                ),
+            )
+
+    def provider_reviewed(self, provider: Provider) -> None:
+        guide = provider.user
+        copy = {
+            ProviderStatus.APPROVED: (
+                'Your guide profile is live',
+                ['Your profile has been approved and travelers can now find you in the places you cover.'],
+            ),
+            ProviderStatus.REJECTED: (
+                'Your guide profile needs changes',
+                ['Your profile was not approved yet. Update it from your dashboard and it will be reviewed again.'],
+            ),
+            ProviderStatus.SUSPENDED: (
+                'Your guide profile is paused',
+                ['Your profile is currently hidden from travelers. Contact YatraLink support for details.'],
+            ),
+        }
+        if provider.status not in copy:
+            return
+        headline, paragraphs = copy[provider.status]
+        self._send(
+            recipient=guide.email,
+            content=notification_email(
+                full_name=guide.full_name,
+                subject=f'{headline} · YatraLink',
+                headline=headline,
+                paragraphs=paragraphs,
+                button_label='Open your dashboard',
+                link=self._link('/guide'),
+            ),
+        )

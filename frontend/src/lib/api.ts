@@ -1,11 +1,21 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
+export type UserRole = 'TOURIST' | 'LOCAL_GUIDE' | 'PROVIDER' | 'ADMIN'
+
 export type UserResponse = {
   id: number
   email: string
   full_name: string
-  role: string
+  role: UserRole
   is_active: boolean
+  email_verified_at?: string | null
+}
+
+export type EmailVerificationResult = {
+  detail: string
+  email: string
+  role: UserRole
+  full_name: string
 }
 
 export type ProviderCategory = 'guide' | 'sherpa' | 'trekking_guide' | 'porter' | 'driver'
@@ -17,6 +27,8 @@ export type ProviderResponse = {
   bio: string
   years_experience: number
   daily_rate: string | null
+  languages: string[]
+  destinations: string[]
   status: 'pending' | 'approved' | 'rejected' | 'suspended'
 }
 
@@ -91,6 +103,16 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
     return error instanceof Error && error.message ? error.message : fallback
   }
 
+  if (!error.response) {
+    return error.code === 'ECONNABORTED'
+      ? 'The YatraLink server took too long to respond. Make sure the backend is running, then try again.'
+      : 'Can’t reach the YatraLink server. Make sure the backend is running, then try again.'
+  }
+
+  if (error.response.status >= 500) {
+    return 'Something went wrong on our side. Please try again in a moment.'
+  }
+
   const detail = error.response?.data?.detail
 
   if (Array.isArray(detail)) {
@@ -111,9 +133,13 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
   return fallback
 }
 
+export function getApiErrorStatus(error: unknown): number | null {
+  return axios.isAxiosError(error) ? error.response?.status ?? null : null
+}
+
 function isUnauthenticatedAuthEndpoint(url: string | undefined) {
   const path = url?.split(/[?#]/, 1)[0] ?? ''
-  return /\/auth\/(?:refresh|logout|login|signup|(?:tourist|guide)\/(?:login|signup))\/?$/.test(path)
+  return /\/auth\/(?:refresh|logout|login|signup|verify-email(?:\/resend)?|(?:tourist|guide)\/(?:login|signup))\/?$/.test(path)
 }
 
 function addCsrfHeader(config: InternalAxiosRequestConfig) {
@@ -215,6 +241,16 @@ export async function refreshAccessToken() {
   return refreshPromise
 }
 
+export async function verifyEmail(token: string) {
+  const response = await apiClient.post('/auth/verify-email', { token })
+  return response.data as EmailVerificationResult
+}
+
+export async function resendVerificationEmail(email: string) {
+  const response = await apiClient.post('/auth/verify-email/resend', { email })
+  return response.data as { detail: string }
+}
+
 export async function getHealthStatus() {
   const response = await apiClient.get('/health')
   return response.data
@@ -225,6 +261,8 @@ export async function onboardProvider(payload: {
   bio: string
   years_experience: number
   daily_rate: string | null
+  languages: string[]
+  destinations: string[]
 }) {
   const response = await apiClient.post('/providers/onboard', payload)
   return response.data as ProviderResponse
@@ -257,13 +295,18 @@ export async function signupTourist(payload: {
   return response.data as UserResponse
 }
 
+const LOGIN_ENDPOINTS = {
+  TOURIST: '/auth/tourist/login',
+  LOCAL_GUIDE: '/auth/guide/login',
+  ADMIN: '/auth/admin/login',
+} as const
+
 export async function loginTourist(payload: {
   email: string
   password: string
-  role?: 'TOURIST' | 'LOCAL_GUIDE'
+  role?: keyof typeof LOGIN_ENDPOINTS
 }) {
-  const role = payload.role ?? 'TOURIST'
-  const endpoint = role === 'LOCAL_GUIDE' ? '/auth/guide/login' : '/auth/tourist/login'
+  const endpoint = LOGIN_ENDPOINTS[payload.role ?? 'TOURIST']
   const response = await apiClient.post(
     endpoint,
     { email: payload.email, password: payload.password },
@@ -313,7 +356,7 @@ export async function signupUser(payload: {
 export async function loginUser(payload: {
   email: string
   password: string
-  role?: 'TOURIST' | 'LOCAL_GUIDE'
+  role?: 'TOURIST' | 'LOCAL_GUIDE' | 'ADMIN'
 }) {
   return loginTourist(payload)
 }

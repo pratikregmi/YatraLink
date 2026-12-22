@@ -1,7 +1,7 @@
 import json
 from functools import lru_cache
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,8 +14,10 @@ class Settings(BaseSettings):
         default='sqlite:///./yatraone.db',
         validation_alias='DATABASE_URL',
     )
-    backend_cors_origins: list[str] = Field(
-        default_factory=lambda: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    # Read as plain text: pydantic-settings 2.3 JSON-decodes list fields before validators
+    # run, which crashes on the comma-separated form. Use `backend_cors_origins` for the list.
+    backend_cors_origins_raw: str = Field(
+        default='http://localhost:5173,http://127.0.0.1:5173',
         validation_alias='BACKEND_CORS_ORIGINS',
     )
     jwt_access_token_secret_key: str = Field(
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
         validation_alias='JWT_REFRESH_TOKEN_EXPIRE_DAYS',
     )
     email_verification_required: bool = Field(
-        default=False,
+        default=True,
         validation_alias='EMAIL_VERIFICATION_REQUIRED',
     )
     refresh_cookie_secure: bool = Field(
@@ -58,28 +60,45 @@ class Settings(BaseSettings):
     )
     email_verification_token_expire_hours: int = Field(default=24, validation_alias='EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS')
     password_reset_token_expire_hours: int = Field(default=1, validation_alias='PASSWORD_RESET_TOKEN_EXPIRE_HOURS')
-    mail_backend: str = Field(default='console', validation_alias='MAIL_BACKEND')
+    email_verification_resend_cooldown_seconds: int = Field(
+        default=60,
+        validation_alias='EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS',
+    )
+    # Public URL of the web app; used to build links inside emails.
+    # When unset, the first BACKEND_CORS_ORIGINS entry is used.
+    frontend_url: str | None = Field(default=None, validation_alias='FRONTEND_URL')
 
-    @field_validator('backend_cors_origins', mode='before')
-    @classmethod
-    def parse_backend_cors_origins(cls, value):
-        if value is None:
+    # Mail delivery: 'console' prints emails to the server log (development),
+    # 'smtp' sends real email, 'memory' keeps them in-process (tests).
+    mail_backend: str = Field(default='console', validation_alias='MAIL_BACKEND')
+    mail_from_email: str = Field(default='no-reply@yatralink.local', validation_alias='MAIL_FROM_EMAIL')
+    mail_from_name: str = Field(default='YatraLink', validation_alias='MAIL_FROM_NAME')
+    smtp_host: str | None = Field(default=None, validation_alias='SMTP_HOST')
+    smtp_port: int = Field(default=587, validation_alias='SMTP_PORT')
+    smtp_username: str | None = Field(default=None, validation_alias='SMTP_USERNAME')
+    smtp_password: SecretStr | None = Field(default=None, validation_alias='SMTP_PASSWORD')
+    smtp_use_starttls: bool = Field(default=True, validation_alias='SMTP_USE_STARTTLS')
+    smtp_use_ssl: bool = Field(default=False, validation_alias='SMTP_USE_SSL')
+    smtp_timeout_seconds: int = Field(default=15, validation_alias='SMTP_TIMEOUT_SECONDS')
+
+    @property
+    def public_frontend_url(self) -> str:
+        url = self.frontend_url or (self.backend_cors_origins[0] if self.backend_cors_origins else 'http://localhost:5173')
+        return url.rstrip('/')
+
+    @property
+    def backend_cors_origins(self) -> list[str]:
+        """Accepts a JSON list (["http://a","http://b"]) or a comma-separated string."""
+        raw = self.backend_cors_origins_raw.strip()
+        if not raw:
             return []
-        if isinstance(value, list):
-            return value
-        if isinstance(value, str):
-            stripped = value.strip()
-            if not stripped:
-                return []
-            if stripped.startswith('['):
-                try:
-                    parsed = json.loads(stripped)
-                    if isinstance(parsed, list):
-                        return parsed
-                except json.JSONDecodeError:
-                    pass
-            return [item.strip() for item in stripped.split(',') if item.strip()]
-        return value
+        if raw.startswith('['):
+            try:
+                parsed = json.loads(raw)
+            except json.JSONDecodeError as error:
+                raise ValueError('BACKEND_CORS_ORIGINS is not a valid JSON list') from error
+            return [str(item).strip().rstrip('/') for item in parsed if str(item).strip()]
+        return [item.strip().rstrip('/') for item in raw.split(',') if item.strip()]
 
     model_config = SettingsConfigDict(
         env_file='.env',
@@ -105,6 +124,12 @@ class Settings(BaseSettings):
                 )
             if not self.refresh_cookie_secure:
                 raise ValueError('Production requires REFRESH_COOKIE_SECURE=true')
+            if self.mail_backend.lower() != 'smtp':
+                raise ValueError('Production requires MAIL_BACKEND=smtp')
+        if self.mail_backend.lower() == 'smtp' and not self.smtp_host:
+            raise ValueError('MAIL_BACKEND=smtp requires SMTP_HOST')
+        if self.mail_backend.lower() not in {'console', 'smtp', 'memory'}:
+            raise ValueError('MAIL_BACKEND must be console, smtp or memory')
         return self
 
 

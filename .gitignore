@@ -13,6 +13,9 @@ __pycache__/
 node_modules/
 dist/
 dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
 
 # Environment
 .env
@@ -50,6 +53,7 @@ logs/
 .coverage.*
 coverage.xml
 htmlcov/
+coverage/
 
 # macOS
 .DS_Store
@@ -57,3 +61,7 @@ htmlcov/
 # Editors
 .vscode/
 .idea/
+
+
+# Personal local command cheat sheet
+cmd

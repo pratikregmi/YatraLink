@@ -458,12 +458,31 @@ def create_tourist_session() -> tuple[str, str]:
     return email, login_response.json()['access_token']
 
 
-def test_provider_onboarding_succeeds_and_upgrades_role() -> None:
-    _, token = create_tourist_session()
+def create_guide_session() -> str:
+    email = make_email('guide-onboard')
+    signup_response = client.post(
+        '/api/v1/auth/guide/signup',
+        json={
+            'full_name': 'Onboarding Guide',
+            'email': email,
+            'password': 'StrongPass123!',
+            'password_confirmation': 'StrongPass123!',
+            'consent_given': True,
+            'service_category': 'guide',
+        },
+    )
+    assert signup_response.status_code == 201, signup_response.text
+    login_response = client.post('/api/v1/auth/guide/login', json={'email': email, 'password': 'StrongPass123!'})
+    assert login_response.status_code == 200, login_response.text
+    return login_response.json()['access_token']
+
+
+def test_guide_onboarding_completes_profile_with_languages_and_destinations() -> None:
+    token = create_guide_session()
 
     response = client.post(
         '/api/v1/providers/onboard',
-        json=provider_payload(),
+        json={**provider_payload(), 'languages': ['English', 'hindi'], 'destinations': ['patan', 'kathmandu']},
         headers={'Authorization': f'Bearer {token}'},
     )
 
@@ -472,14 +491,40 @@ def test_provider_onboarding_succeeds_and_upgrades_role() -> None:
     assert body['category'] == 'guide'
     assert body['years_experience'] == 6
     assert body['daily_rate'] == '45.00'
+    assert body['languages'] == ['English', 'Hindi']
+    assert body['destinations'] == ['patan', 'kathmandu']
+    assert body['full_name'] == 'Onboarding Guide'
 
     profile = client.get('/api/v1/auth/me', headers={'Authorization': f'Bearer {token}'})
-    assert profile.status_code == 200, profile.text
-    assert profile.json()['role'] == 'TOURIST'
+    assert profile.json()['role'] == 'LOCAL_GUIDE'
 
     provider_profile = client.get('/api/v1/providers/me', headers={'Authorization': f'Bearer {token}'})
     assert provider_profile.status_code == 200, provider_profile.text
     assert provider_profile.json()['id'] == body['id']
+
+
+def test_tourist_cannot_create_provider_profile() -> None:
+    _, token = create_tourist_session()
+
+    response = client.post(
+        '/api/v1/providers/onboard',
+        json=provider_payload(),
+        headers={'Authorization': f'Bearer {token}'},
+    )
+
+    assert response.status_code == 403, response.text
+    assert 'local guide' in response.json()['detail']
+
+
+def test_onboarding_rejects_unknown_language_and_destination() -> None:
+    token = create_guide_session()
+    headers = {'Authorization': f'Bearer {token}'}
+
+    bad_language = client.post('/api/v1/providers/onboard', json={**provider_payload(), 'languages': ['Klingon']}, headers=headers)
+    bad_place = client.post('/api/v1/providers/onboard', json={**provider_payload(), 'destinations': ['atlantis']}, headers=headers)
+
+    assert bad_language.status_code == 422, bad_language.text
+    assert bad_place.status_code == 422, bad_place.text
 
 
 def test_provider_onboarding_requires_authentication() -> None:
@@ -489,7 +534,7 @@ def test_provider_onboarding_requires_authentication() -> None:
 
 
 def test_provider_onboarding_rejects_duplicate_profile() -> None:
-    _, token = create_tourist_session()
+    token = create_guide_session()
     headers = {'Authorization': f'Bearer {token}'}
 
     first = client.post('/api/v1/providers/onboard', json=provider_payload(), headers=headers)

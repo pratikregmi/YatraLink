@@ -2,16 +2,18 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, EmailStr
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 from app.application.exceptions import ApplicationError
+from app.application.password_policy import validate_password_strength
 from app.application.services.admin_service import AdminService
-from app.application.services.provider_service import ProviderService
+from app.application.services.provider_service import PLACEHOLDER_BIO, ProviderService
 from app.application.services.verification_service import VerificationService
 from app.application.services.review_service import ReviewService
 from app.api.v1.endpoints.auth import get_db, require_admin
 from app.models import ProviderCategory, ProviderStatus, User, UserRole
+from app.schemas.providers import AdminProviderResponse
 from app.schemas.verifications import VerificationResponse, VerificationReviewRequest
 from app.schemas.reviews import ReviewResponse
 
@@ -40,6 +42,8 @@ class AdminCreateUserRequest(BaseModel):
     consent_given: bool = True
     service_category: ProviderCategory | None = None
 
+    _validate_password = field_validator('password')(validate_password_strength)
+
 
 class AccountStatusRequest(BaseModel):
     is_active: bool
@@ -51,6 +55,28 @@ class RoleRequest(BaseModel):
 
 class ProviderReviewRequest(BaseModel):
     status: ProviderStatus
+
+
+class AdminOverviewResponse(BaseModel):
+    users_by_role: dict[str, int]
+    unverified_emails: int
+    providers_by_status: dict[str, int]
+    pending_verifications: int
+    bookings_by_status: dict[str, int]
+    reviews_total: int
+    reviews_hidden: int
+
+
+class AdminReviewResponse(BaseModel):
+    id: int
+    booking_id: int
+    provider_id: int
+    provider_name: str
+    tourist_name: str
+    rating: int
+    comment: str | None
+    is_hidden: bool
+    created_at: datetime
 
 
 def get_admin_service(db=Depends(get_db)) -> AdminService:
@@ -126,6 +152,82 @@ def update_user_role(
 ) -> User:
     try:
         return service.update_role(actor=current_admin, user_id=user_id, role=payload.role)
+    except ApplicationError as error:
+        raise_application_error(error)
+    raise AssertionError('unreachable')
+
+
+@router.get('/overview', response_model=AdminOverviewResponse)
+def get_overview(
+    _: User = Depends(require_admin),
+    service: AdminService = Depends(get_admin_service),
+) -> dict[str, object]:
+    return service.overview()
+
+
+@router.get('/providers', response_model=list[AdminProviderResponse])
+def list_providers(
+    provider_status: ProviderStatus | None = Query(default=None, alias='status'),
+    _: User = Depends(require_admin),
+    service: ProviderService = Depends(get_provider_service),
+    verification_service: VerificationService = Depends(get_verification_service),
+) -> list[dict]:
+    providers = service.list_for_admin(provider_status)
+    ids = [provider.id for provider in providers]
+    trust_levels = verification_service.trust_levels(ids)
+    verifications = verification_service.list_for_providers(ids)
+    return [
+        {
+            'id': provider.id,
+            'user_id': provider.user_id,
+            'full_name': provider.full_name,
+            'email': provider.user.email,
+            'email_verified': provider.user.email_verified_at is not None,
+            'category': provider.category,
+            'bio': provider.bio,
+            'years_experience': provider.years_experience,
+            'daily_rate': provider.daily_rate,
+            'languages': provider.languages,
+            'destinations': provider.destinations,
+            'status': provider.status,
+            'profile_complete': provider.bio != PLACEHOLDER_BIO,
+            'trust_level': trust_levels[provider.id],
+            'created_at': provider.created_at,
+            'verifications': verifications.get(provider.id, []),
+        }
+        for provider in providers
+    ]
+
+
+@router.get('/reviews', response_model=list[AdminReviewResponse])
+def list_reviews(
+    _: User = Depends(require_admin),
+    service: AdminService = Depends(get_admin_service),
+) -> list[dict]:
+    return [
+        {
+            'id': review.id,
+            'booking_id': review.booking_id,
+            'provider_id': review.provider_id,
+            'provider_name': review.provider.full_name if review.provider else '',
+            'tourist_name': review.tourist.full_name if review.tourist else '',
+            'rating': review.rating,
+            'comment': review.comment,
+            'is_hidden': review.is_hidden,
+            'created_at': review.created_at,
+        }
+        for review in service.list_reviews()
+    ]
+
+
+@router.patch('/reviews/{review_id}/show', response_model=ReviewResponse)
+def show_review(
+    review_id: int,
+    _: User = Depends(require_admin),
+    service: ReviewService = Depends(get_review_service),
+):
+    try:
+        return service.hide(review_id=review_id, hidden=False)
     except ApplicationError as error:
         raise_application_error(error)
     raise AssertionError('unreachable')

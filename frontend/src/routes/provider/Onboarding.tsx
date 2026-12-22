@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
+import { listDestinations, listLanguages, type DestinationSummary } from '../../features/explore/api'
 import {
   getApiErrorMessage,
   onboardProvider,
@@ -25,6 +26,8 @@ type FormState = {
   bio: string
   years_experience: string
   daily_rate: string
+  languages: string[]
+  destinations: string[]
 }
 
 type OnboardingProps = {
@@ -37,6 +40,8 @@ const initialForm: FormState = {
   bio: '',
   years_experience: '',
   daily_rate: '',
+  languages: [],
+  destinations: [],
 }
 
 export default function ProviderOnboarding({ navigate, onComplete }: OnboardingProps) {
@@ -45,10 +50,28 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [languageOptions, setLanguageOptions] = useState<string[]>([])
+  const [destinationOptions, setDestinationOptions] = useState<DestinationSummary[]>([])
+
+  useEffect(() => {
+    listLanguages().then(setLanguageOptions).catch(() => undefined)
+    listDestinations().then(setDestinationOptions).catch(() => undefined)
+  }, [])
+
   const selectedCategory = categories.find((category) => category.value === form.category)
 
-  const updateForm = (field: keyof FormState, value: string) => {
+  const updateForm = (field: 'category' | 'bio' | 'years_experience' | 'daily_rate', value: string) => {
     setForm((current) => ({ ...current, [field]: value }))
+    setError('')
+  }
+
+  const toggle = (field: 'languages' | 'destinations', value: string) => {
+    setForm((current) => ({
+      ...current,
+      [field]: current[field].includes(value)
+        ? current[field].filter((item) => item !== value)
+        : [...current[field], value],
+    }))
     setError('')
   }
 
@@ -68,6 +91,15 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
         setError('Enter a whole number of years between 0 and 80.')
         return false
       }
+      if (form.languages.length === 0) {
+        setError('Choose at least one language you can guide in.')
+        return false
+      }
+    }
+
+    if (step === 3 && form.destinations.length === 0) {
+      setError('Choose at least one place you cover, so travelers can find you.')
+      return false
     }
 
     if (step === 3 && form.daily_rate && Number(form.daily_rate) < 0) {
@@ -98,9 +130,11 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
         bio: form.bio.trim(),
         years_experience: Number(form.years_experience),
         daily_rate: form.daily_rate || null,
+        languages: form.languages,
+        destinations: form.destinations,
       })
       await onComplete()
-      navigate('/account')
+      navigate('/guide')
     } catch (submissionError) {
       setError(getApiErrorMessage(submissionError, 'Unable to create your provider profile.'))
     } finally {
@@ -186,6 +220,22 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
                 placeholder="e.g. 6"
               />
             </label>
+            <fieldset className="provider-field provider-choices">
+              <legend>Languages you can guide in</legend>
+              <div className="provider-chip-row">
+                {languageOptions.map((language) => (
+                  <button
+                    type="button"
+                    key={language}
+                    aria-pressed={form.languages.includes(language)}
+                    className={form.languages.includes(language) ? 'provider-chip provider-chip--on' : 'provider-chip'}
+                    onClick={() => toggle('languages', language)}
+                  >
+                    {language}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           </div>
         )}
 
@@ -193,9 +243,25 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
           <div className="provider-step">
             <div className="provider-step-heading">
               <span>03 / 03</span>
-              <h2>Set your starting rate</h2>
-              <p>You can change this later as your services grow.</p>
+              <h2>Where you work and your rate</h2>
+              <p>Travelers search by place, so pick every area you can guide in.</p>
             </div>
+            <fieldset className="provider-field provider-choices">
+              <legend>Places you cover</legend>
+              <div className="provider-chip-row">
+                {destinationOptions.map((destination) => (
+                  <button
+                    type="button"
+                    key={destination.slug}
+                    aria-pressed={form.destinations.includes(destination.slug)}
+                    className={form.destinations.includes(destination.slug) ? 'provider-chip provider-chip--on' : 'provider-chip'}
+                    onClick={() => toggle('destinations', destination.slug)}
+                  >
+                    {destination.name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <label className="provider-field">
               <span>Daily rate in USD <em>optional</em></span>
               <input
@@ -211,7 +277,10 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
               <span className="provider-icon-circle" aria-hidden="true">✓</span>
               <div>
                 <strong>Ready to publish</strong>
-                <p>{selectedCategory?.label} · {form.years_experience} years experience</p>
+                <p>
+                  {selectedCategory?.label} · {form.years_experience} years experience · {form.languages.join(', ')}
+                </p>
+                <p>Your profile is reviewed by the YatraLink team before travelers can see it.</p>
               </div>
             </div>
           </div>
@@ -220,7 +289,7 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
         {error && <p className="provider-form-error" role="alert">{error}</p>}
 
         <div className="provider-actions">
-          <button type="button" className="provider-back-button" onClick={() => (step === 1 ? navigate('/account') : setStep((current) => current - 1))}>
+          <button type="button" className="provider-back-button" onClick={() => (step === 1 ? navigate('/guide') : setStep((current) => current - 1))}>
             {step === 1 ? 'Cancel' : 'Back'}
           </button>
           {step < 3 ? (

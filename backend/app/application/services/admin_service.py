@@ -4,7 +4,9 @@ from app.application.exceptions import ApplicationError
 from app.application.services.auth_service import AuthService
 from app.infrastructure.repositories.audit_log_repository import AuditLogRepository
 from app.infrastructure.repositories.user_repository import UserRepository
-from app.models import ProviderCategory, User, UserRole
+from sqlalchemy import func
+
+from app.models import Booking, Provider, ProviderCategory, ProviderVerification, Review, User, UserRole, VerificationStatus
 
 
 class AdminService:
@@ -77,6 +79,29 @@ class AdminService:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def overview(self) -> dict[str, object]:
+        """Real counts straight from the database for the admin dashboard."""
+
+        def grouped(column) -> dict[str, int]:
+            rows = self.db.query(column, func.count()).group_by(column).all()
+            return {getattr(key, 'value', str(key)): int(count) for key, count in rows}
+
+        return {
+            'users_by_role': grouped(User.role),
+            'unverified_emails': self.db.query(func.count(User.id)).filter(User.email_verified_at.is_(None)).scalar() or 0,
+            'providers_by_status': grouped(Provider.status),
+            'pending_verifications': self.db.query(func.count(ProviderVerification.id))
+            .filter(ProviderVerification.status == VerificationStatus.PENDING)
+            .scalar()
+            or 0,
+            'bookings_by_status': grouped(Booking.status),
+            'reviews_total': self.db.query(func.count(Review.id)).scalar() or 0,
+            'reviews_hidden': self.db.query(func.count(Review.id)).filter(Review.is_hidden.is_(True)).scalar() or 0,
+        }
+
+    def list_reviews(self) -> list[Review]:
+        return self.db.query(Review).order_by(Review.id.desc()).limit(200).all()
 
     def list_audit_logs(self) -> list[dict[str, object]]:
         return [

@@ -5,10 +5,11 @@ from typing import Annotated
 import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.application.exceptions import ApplicationError
+from app.application.password_policy import validate_password_strength
 from app.application.services.auth_service import (
     AuthService,
     create_access_token,
@@ -61,18 +62,7 @@ class SignupRequest(BaseModel):
             raise ValueError('Full name is required')
         return cleaned
 
-    @field_validator('password')
-    @classmethod
-    def validate_password(cls, value: str) -> str:
-        if len(value) < 8:
-            raise ValueError('Password must be at least 8 characters long')
-        if not any(char.isupper() for char in value):
-            raise ValueError('Password must contain at least one uppercase letter')
-        if not any(char.isdigit() for char in value):
-            raise ValueError('Password must contain at least one number')
-        if not any(char in '!@#$%^&*()_+-=[]{}|;:,.<>?~' for char in value):
-            raise ValueError('Password must contain at least one special character')
-        return value
+    _validate_password = field_validator('password')(validate_password_strength)
 
 
 class LoginRequest(BaseModel):
@@ -81,7 +71,18 @@ class LoginRequest(BaseModel):
 
 
 class EmailVerificationRequest(BaseModel):
-    token: str
+    token: str = Field(min_length=10, max_length=200)
+
+
+class EmailVerificationResult(BaseModel):
+    detail: str
+    email: str
+    role: str
+    full_name: str
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 class PasswordResetRequest(BaseModel):
@@ -93,12 +94,7 @@ class PasswordResetConfirmRequest(BaseModel):
     password: str
     password_confirmation: str
 
-    @field_validator('password')
-    @classmethod
-    def validate_password(cls, value: str) -> str:
-        if len(value) < 8 or not any(char.isupper() for char in value) or not any(char.isdigit() for char in value) or not any(char in '!@#$%^&*()_+-=[]{}|;:,.<>?~' for char in value):
-            raise ValueError('Password must be at least 8 characters and contain uppercase, number, and special character')
-        return value
+    _validate_password = field_validator('password')(validate_password_strength)
 
 
 class TokenResponse(BaseModel):
@@ -239,6 +235,11 @@ def login_guide(payload: LoginRequest, response: Response, db: Session = Depends
     return login_user_by_role(payload=payload, db=db, role=UserRole.LOCAL_GUIDE, response=response)
 
 
+@router.post('/admin/login', response_model=TokenResponse)
+def login_admin(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
+    return login_user_by_role(payload=payload, db=db, role=UserRole.ADMIN, response=response)
+
+
 @router.post('/refresh', response_model=TokenResponse)
 def refresh_access_token(
     request: Request,
@@ -289,13 +290,24 @@ def get_me(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
-@router.post('/verify-email')
+@router.post('/verify-email', response_model=EmailVerificationResult)
 def verify_email(payload: EmailVerificationRequest, db: Session = Depends(get_db)) -> dict[str, str]:
     try:
-        AuthService(db).verify_email(payload.token)
+        user = AuthService(db).verify_email(payload.token)
     except ApplicationError as error:
         _raise_application_error(error)
-    return {'detail': 'Email verified successfully'}
+    return {
+        'detail': 'Email verified successfully',
+        'email': user.email,
+        'role': user.role.value,
+        'full_name': user.full_name,
+    }
+
+
+@router.post('/verify-email/resend', status_code=status.HTTP_202_ACCEPTED)
+def resend_verification_email(payload: ResendVerificationRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    AuthService(db).resend_email_verification(payload.email)
+    return {'detail': 'If that account still needs verification, a new email is on its way.'}
 
 
 @router.post('/password-reset/request')

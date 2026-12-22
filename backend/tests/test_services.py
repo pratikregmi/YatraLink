@@ -1,5 +1,11 @@
 from uuid import uuid4
 
+import pytest
+from fastapi.testclient import TestClient
+
+from app.application.exceptions import ApplicationError
+from app.infrastructure.security.jwt_service import create_access_token
+from app.main import app
 from app.application.services.admin_service import AdminService
 from app.application.services.provider_service import ProviderService
 from app.database import SessionLocal
@@ -107,3 +113,57 @@ def test_provider_service_onboards_and_reviews_provider() -> None:
         assert service.get_by_user_id(guide.id).id == provider.id
     finally:
         db.close()
+
+
+def test_admin_service_rejects_weak_password() -> None:
+    db = SessionLocal()
+    try:
+        admin = make_admin(db)
+        with pytest.raises(ApplicationError) as error:
+            AdminService(db).create_user(
+                actor=admin,
+                full_name='Weak Password',
+                email=unique_email('weak-password'),
+                password='weakpass',
+                password_confirmation='weakpass',
+                role=UserRole.TOURIST,
+                consent_given=True,
+                service_category=None,
+            )
+        assert error.value.status_code == 400
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize(
+    'password',
+    ['Short1!', 'nouppercase1!', 'NoNumbers!!', 'NoSpecial123'],
+)
+def test_admin_create_user_endpoint_enforces_password_policy(password: str) -> None:
+    db = SessionLocal()
+    try:
+        admin = make_admin(db)
+        token = create_access_token(str(admin.id))
+    finally:
+        db.close()
+
+    response = TestClient(app).post(
+        '/api/v1/admin/users',
+        headers={'Authorization': f'Bearer {token}'},
+        json={
+            'full_name': 'Weak Password',
+            'email': unique_email('weak-endpoint'),
+            'password': password,
+            'password_confirmation': password,
+            'role': 'TOURIST',
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_password_reset_confirm_enforces_password_policy() -> None:
+    response = TestClient(app).post(
+        '/api/v1/auth/password-reset/confirm',
+        json={'token': 'irrelevant', 'password': 'weakpass', 'password_confirmation': 'weakpass'},
+    )
+    assert response.status_code == 422

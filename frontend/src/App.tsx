@@ -1,36 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 
 import { AuthModal } from './components/auth/AuthModal'
+import { Logo } from './components/brand/Logo'
+import { SiteHeader } from './components/layout/SiteHeader'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
-import { getMyProvider } from './lib/api'
+import { AdminPage } from './features/admin/AdminPage'
+import { CreditsPage } from './features/explore/CreditsPage'
+import { DestinationPage } from './features/explore/DestinationPage'
+import { ExplorePage } from './features/explore/ExplorePage'
+import { GuideProfilePage } from './features/explore/GuideProfilePage'
+import { PopularDestinations } from './features/explore/PopularDestinations'
+import { TripsPage } from './features/explore/TripsPage'
+import { GuideDashboard } from './features/guide/GuideDashboard'
+import type { UserResponse } from './lib/api'
 import { useAuth } from './lib/auth'
 import { AccountPage } from './routes/AccountPage'
-import LoginPage from './routes/auth/Login'
-import SignupPage from './routes/auth/Signup'
 import ProviderOnboarding from './routes/provider/Onboarding'
+import { VerifyEmailPage } from './routes/VerifyEmailPage'
 import './App.css'
-
-function Logo() {
-  return (
-    <a href="/" className="logo">
-      <div className="logo-icon">
-        <span className="logo-y">Y</span>
-        <span className="logo-pin">●</span>
-      </div>
-
-      <span className="logo-text">
-        Yatra<span>Link</span>
-      </span>
-    </a>
-  )
-}
 
 const services = [
   {
     icon: '◉',
     title: 'Local Guides',
     description:
-      'Meet trusted local people who know Nepal and can make your journey easier.',
+      'Meet local people who know Nepal and can make your journey easier.',
   },
   {
     icon: '⌁',
@@ -42,7 +36,7 @@ const services = [
     icon: '↗',
     title: 'Transport',
     description:
-      'Connect with reliable local drivers and transportation services.',
+      'Connect with local drivers and transportation services.',
   },
   {
     icon: '✦',
@@ -52,47 +46,155 @@ const services = [
   },
 ]
 
+// Homepage scroll-reveal targets. Scoped to <main> and <footer> so the auth
+// modal (rendered inside .landing-page) is never touched. Stagger timing for
+// these lives in App.css.
+const REVEAL_SELECTOR = [
+  '.intro-left',
+  '.intro-right',
+  '.section-heading',
+  '.service-card',
+  '.how-content > .section-label',
+  '.how-content > h2',
+  '.how-content > .how-description',
+  '.step',
+  '.visual-card',
+  '.trust-inner > *',
+  '.final-content > *',
+  '.footer-cta',
+  '.footer-main > *',
+].join(', ')
+
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/']
+
+function isLandingPath(pathname: string) {
+  return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+// Where to send a traveler after they log in from a gated page (guides, trips).
+const RETURN_TO_KEY = 'yatra-return-to'
+
+function takeReturnPath() {
+  const value = window.sessionStorage.getItem(RETURN_TO_KEY)
+  window.sessionStorage.removeItem(RETURN_TO_KEY)
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : null
+}
+
+function landingPathFor(profile: UserResponse) {
+  if (profile.role === 'TOURIST') {
+    return takeReturnPath() ?? '/'
+  }
+  window.sessionStorage.removeItem(RETURN_TO_KEY)
+  return profile.role === 'ADMIN' ? '/admin' : '/guide'
+}
+
+function homeFor(user: UserResponse | null) {
+  if (!user) return null
+  if (user.role === 'ADMIN') return { path: '/admin', label: 'Admin' }
+  if (user.role === 'TOURIST') return { path: '/account', label: 'My Account' }
+  return { path: '/guide', label: 'Dashboard' }
+}
+
+// Paths that open the sign-up / log-in modal on top of the landing page.
+const AUTH_PATH_PATTERN = /^\/(?:(?:tourist|guide)\/(?:signup|login)|login|signup)$/
+
+function isAuthPath(pathname: string) {
+  return AUTH_PATH_PATTERN.test(pathname)
+}
+
 function App() {
   const { user, loading, logout, refreshCurrentUser } = useAuth()
-  const [authOpen, setAuthOpen] = useState(() =>
-    /^\/(?:tourist|guide)\/(?:signup|login)$/.test(window.location.pathname),
-  )
+  const [authOpen, setAuthOpen] = useState(() => isAuthPath(window.location.pathname))
   const authTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const landingRef = useRef<HTMLDivElement | null>(null)
   const [path, setPath] = useState(window.location.pathname)
-  const [providerProfile, setProviderProfile] = useState<{ userId: number; exists: boolean } | null>(null)
+  const [heroQuery, setHeroQuery] = useState('')
   const roleAuthRoute = path.match(/^\/(tourist|guide)\/(signup|login)$/)
+  const authMode = roleAuthRoute?.[2] ?? (path === '/login' ? 'login' : path === '/signup' ? 'signup' : undefined)
+  const prefilledEmail = new URLSearchParams(window.location.search).get('email') ?? undefined
 
   useEffect(() => {
-    if (!user || user.role !== 'TOURIST') {
+    const handlePopState = () => {
+      setPath(window.location.pathname)
+      setAuthOpen(isAuthPath(window.location.pathname))
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const isLandingRoute = isLandingPath(path)
+  const isTourist = user?.role === 'TOURIST'
+
+  // Reveal homepage sections as they scroll into view. Progressive enhancement:
+  // nothing is hidden unless this effect runs, and it bails out entirely for
+  // reduced-motion users or browsers without IntersectionObserver. Must stay
+  // above the early returns below to keep hook order stable.
+  useLayoutEffect(() => {
+    const root = landingRef.current
+    if (!isLandingRoute || !root || !('IntersectionObserver' in window)) {
+      return
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return
     }
 
-    let active = true
-    getMyProvider()
-      .then(() => {
-        if (active) {
-          setProviderProfile({ userId: user.id, exists: true })
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setProviderProfile({ userId: user.id, exists: false })
-        }
-      })
+    const targets = Array.from(root.querySelectorAll('main, footer')).flatMap((section) =>
+      Array.from(section.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)),
+    )
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    )
+
+    targets.forEach((target) => {
+      target.setAttribute('data-reveal', '')
+      observer.observe(target)
+    })
+    root.setAttribute('data-motion', 'ready')
 
     return () => {
-      active = false
+      observer.disconnect()
+      root.removeAttribute('data-motion')
+      targets.forEach((target) => {
+        target.removeAttribute('data-reveal')
+        target.classList.remove('is-visible')
+      })
     }
-  }, [user])
-
-  const providerProfileLoading = user?.role === 'TOURIST' && providerProfile?.userId !== user.id
-  const hasProviderProfile = providerProfile?.userId === user?.id && providerProfile?.exists === true
+  }, [isLandingRoute])
 
   const navigate = (nextPath: string) => {
     window.history.pushState({}, '', nextPath)
-    setPath(nextPath)
+    const pathname = window.location.pathname
+    setPath(pathname)
+    if (isAuthPath(pathname)) {
+      setAuthOpen(true)
+    }
   }
+
+  // Remember the page a traveler was on, then open the traveler log-in.
+  const requireTravelerLogin = () => {
+    window.sessionStorage.setItem(RETURN_TO_KEY, `${window.location.pathname}${window.location.search}${window.location.hash}`)
+    navigate('/tourist/login')
+  }
+
+  const submitHeroSearch = (event: FormEvent) => {
+    event.preventDefault()
+    const query = heroQuery.trim()
+    navigate(query ? `/explore?q=${encodeURIComponent(query)}` : '/explore')
+    window.scrollTo({ top: 0 })
+  }
+
+  const exploreRoute = path.match(/^\/explore\/([a-z0-9-]+)\/?$/)
+  const guideRoute = path.match(/^\/guides\/(\d+)\/?$/)
 
   if (path === '/account') {
     if (loading) {
@@ -125,6 +227,24 @@ function App() {
       )
     }
 
+    if (user?.role === 'TOURIST') {
+      return (
+        <div className="auth-route-shell">
+          <div className="auth-route-card">
+            <span className="eyebrow">Traveler account</span>
+            <h1>Guide profiles need a guide account</h1>
+            <p>
+              You’re signed in as a traveler. To offer services on YatraLink, sign up separately as a local guide
+              with a different email address.
+            </p>
+            <button type="button" className="primary-button" onClick={() => navigate('/explore')}>
+              Back to exploring
+            </button>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <ProtectedRoute navigate={navigate}>
         <ProviderOnboarding
@@ -137,67 +257,58 @@ function App() {
     )
   }
 
-  if (path === '/login') {
-    return <LoginPage navigate={navigate} />
+  if (path === '/verify-email') {
+    return <VerifyEmailPage navigate={navigate} />
   }
 
-  if (path === '/signup') {
-    return <SignupPage navigate={navigate} />
+  if (path === '/explore') {
+    return <ExplorePage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (exploreRoute) {
+    return (
+      <DestinationPage key={exploreRoute[1]} slug={exploreRoute[1]} navigate={navigate} onRequireLogin={requireTravelerLogin} />
+    )
+  }
+
+  if (guideRoute) {
+    return (
+      <GuideProfilePage
+        key={guideRoute[1]}
+        guideId={Number(guideRoute[1])}
+        navigate={navigate}
+        onRequireLogin={requireTravelerLogin}
+      />
+    )
+  }
+
+  if (path === '/credits') {
+    return <CreditsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/admin') {
+    return <AdminPage navigate={navigate} />
+  }
+
+  if (path === '/guide') {
+    return loading ? null : <GuideDashboard navigate={navigate} onRequireLogin={() => navigate('/guide/login')} />
+  }
+
+  if (path === '/trips') {
+    return loading ? null : <TripsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   return (
-    <div className="landing-page">
-      <header className="navbar">
-        <Logo />
-
-        <nav id="primary-navigation" className={`navigation${menuOpen ? ' navigation--open' : ''}`}>
-          <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
-          <a href="#explore" onClick={() => setMenuOpen(false)}>Explore</a>
-          <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
-          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-          {user?.role === 'TOURIST' && !providerProfileLoading && !hasProviderProfile && (
-            <button
-              type="button"
-              className="navigation-provider"
-              onClick={() => {
-                setMenuOpen(false)
-                navigate('/provider/onboarding')
-              }}
-            >
-              Become a Provider
-            </button>
-          )}
-        </nav>
-
-        <button
-          className="get-started"
-          onClick={(event) => {
-            setMenuOpen(false)
-            if (user) {
-              navigate('/account')
-              return
-            }
-
-            authTriggerRef.current = event.currentTarget
-            setAuthOpen(true)
-          }}
-        >
-          {user ? 'My Account' : 'Get Started'}
-        </button>
-
-        <button
-          type="button"
-          className={`navigation-toggle${menuOpen ? ' navigation-toggle--open' : ''}`}
-          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={menuOpen}
-          aria-controls="primary-navigation"
-          onClick={() => setMenuOpen((current) => !current)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-      </header>
+    <div className="landing-page" ref={landingRef}>
+      <SiteHeader
+        navigate={navigate}
+        active="home"
+        placement="overlay"
+        onGetStarted={(trigger) => {
+          authTriggerRef.current = trigger
+          setAuthOpen(true)
+        }}
+      />
 
       <main>
         <section className="hero" id="home">
@@ -205,20 +316,33 @@ function App() {
           <div className="hero-overlay" />
 
           <div className="hero-content">
+            {isTourist && user && (
+              <p className="hero-greeting">Namaste, {user.full_name.split(' ')[0]} 🙏</p>
+            )}
             <h1>
               Discover Nepal
               <br />
-              with trusted people
+              with local people
               <br />
               and local services.
             </h1>
 
-            <p className="hero-subtitle">One app. One journey. One trusted network.</p>
+            <p className="hero-subtitle">
+              {isTourist
+                ? 'Search a city, temple or trek, then meet guides who speak your language.'
+                : 'One app. One journey. One local network.'}
+            </p>
 
-            <div className="search-container">
-              <input type="text" placeholder="What are you looking for?" />
+            <form className="search-container" onSubmit={submitHeroSearch} role="search">
+              <input
+                type="search"
+                value={heroQuery}
+                onChange={(event) => setHeroQuery(event.target.value)}
+                placeholder="Try Patan Durbar Square, Pokhara or trekking"
+                aria-label="Search destinations in Nepal"
+              />
 
-              <button className="search-button" aria-label="Search">
+              <button type="submit" className="search-button" aria-label="Search">
                 <svg
                   width="14"
                   height="14"
@@ -233,7 +357,7 @@ function App() {
                   <path d="m20 20-4-4" />
                 </svg>
               </button>
-            </div>
+            </form>
           </div>
         </section>
 
@@ -249,7 +373,7 @@ function App() {
 
           <div className="intro-right">
             <p>
-              YatraLink connects travelers with trusted local people and services across Nepal.
+              YatraLink connects travelers with local people and services across Nepal.
               From finding a guide in Kathmandu to discovering the trails of the Himalayas,
               everything you need for your journey is in one place.
             </p>
@@ -260,6 +384,8 @@ function App() {
             </a>
           </div>
         </section>
+
+        <PopularDestinations navigate={navigate} />
 
         <section className="services-section" id="services">
           <div className="section-heading">
@@ -309,7 +435,7 @@ function App() {
             </h2>
 
             <p className="how-description">
-              Discover trusted local people, compare your options, connect with the right service
+              Discover local people, compare your options, connect with the right service
               and enjoy Nepal with confidence.
             </p>
 
@@ -334,7 +460,7 @@ function App() {
                 <span className="step-number">03</span>
                 <div>
                   <h3>Experience</h3>
-                  <p>Book confidently and enjoy your journey with trusted local connections.</p>
+                  <p>Book directly and enjoy your journey with local connections.</p>
                 </div>
               </div>
             </div>
@@ -367,10 +493,10 @@ function App() {
               <div className="nearby-card">
                 <div className="guide-avatar">S</div>
                 <div className="guide-info">
-                  <strong>Local guide</strong>
-                  <span>English · 4.9 ★</span>
+                  <strong>Sample profile</strong>
+                  <span>Guide · English</span>
                 </div>
-                <div className="available">Available</div>
+                <div className="available">Example</div>
               </div>
             </div>
           </div>
@@ -390,8 +516,8 @@ function App() {
             </div>
 
             <p>
-              YatraLink is designed to make discovering local services simpler, safer and more
-              personal. Every connection starts with people.
+              YatraLink is designed to make discovering local services simpler and more personal.
+              Verification badges show only what has actually been checked.
             </p>
           </div>
         </section>
@@ -409,13 +535,13 @@ function App() {
               <span>Let's make it unforgettable.</span>
             </h2>
 
-            <p>One app. One journey. One trusted network.</p>
+            <p>One app. One journey. One local network.</p>
 
             <button
               className="final-button"
               onClick={(event) => {
                 if (user) {
-                  navigate('/account')
+                  navigate(isTourist ? '/explore' : homeFor(user)!.path)
                   return
                 }
                 authTriggerRef.current = event.currentTarget
@@ -440,14 +566,14 @@ function App() {
             className="footer-cta-button"
             onClick={(event) => {
               if (user) {
-                navigate('/account')
+                navigate(isTourist ? '/explore' : homeFor(user)!.path)
                 return
               }
               authTriggerRef.current = event.currentTarget
               setAuthOpen(true)
             }}
           >
-            {user ? 'My Account' : 'Get Started'}
+            {isTourist ? 'Explore Nepal' : homeFor(user)?.label ?? 'Get Started'}
             <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -455,21 +581,39 @@ function App() {
         <div className="footer-main">
           <div className="footer-brand">
             <Logo />
-            <p>Connecting travelers with trusted local people and services in Nepal.</p>
+            <p>Connecting travelers with local people and services in Nepal.</p>
             <span className="footer-note">Made for journeys that matter.</span>
           </div>
 
           <div className="footer-column">
             <strong>Explore</strong>
             <a href="#home">Home</a>
-            <a href="#explore">Explore</a>
+            <a
+              href="/explore"
+              onClick={(event) => {
+                event.preventDefault()
+                navigate('/explore')
+              }}
+            >
+              Explore Nepal
+            </a>
             <a href="#services">Services</a>
           </div>
 
           <div className="footer-column">
             <strong>YatraLink</strong>
             <a href="#about">About</a>
-            <a href="/">Become a provider</a>
+            {!isTourist && (
+              <a
+                href="/guide/signup"
+                onClick={(event) => {
+                  event.preventDefault()
+                  navigate('/guide/signup')
+                }}
+              >
+                Join as a guide
+              </a>
+            )}
             <a href="/">Contact</a>
           </div>
 
@@ -483,7 +627,29 @@ function App() {
 
         <div className="footer-bottom">
           <span>© 2026 YatraLink. All rights reserved.</span>
-          <span>Nepal · Built for the world</span>
+          <span className="footer-bottom-end">
+            Nepal · Built for the world
+            <a
+              href="/credits"
+              className="footer-staff-link"
+              onClick={(event) => {
+                event.preventDefault()
+                navigate('/credits')
+              }}
+            >
+              Photo credits
+            </a>
+            <a
+              href="/admin"
+              className="footer-staff-link"
+              onClick={(event) => {
+                event.preventDefault()
+                navigate('/admin')
+              }}
+            >
+              Staff sign-in
+            </a>
+          </span>
         </div>
       </footer>
       <AuthModal
@@ -492,24 +658,23 @@ function App() {
         initialRole={
           roleAuthRoute ? (roleAuthRoute[1] === 'guide' ? 'guide' : 'tourist') : undefined
         }
-        initialMode={
-          roleAuthRoute ? (roleAuthRoute[2] === 'login' ? 'login' : 'signup') : undefined
-        }
+        initialMode={authMode === 'login' ? 'login' : authMode === 'signup' ? 'signup' : undefined}
+        initialEmail={prefilledEmail}
         onClose={() => {
           setAuthOpen(false)
-          if (roleAuthRoute) {
+          if (isAuthPath(path)) {
             navigate('/')
           }
           window.requestAnimationFrame(() => {
             const trigger = authTriggerRef.current
-              ?? document.querySelector<HTMLButtonElement>('.get-started')
+              ?? document.querySelector<HTMLButtonElement>('.site-header-cta')
             trigger?.focus()
           })
         }}
         onAuthenticated={(profile) => {
-          void profile
           setAuthOpen(false)
-          navigate('/account')
+          navigate(landingPathFor(profile))
+          window.scrollTo({ top: 0 })
         }}
         onLogout={() => {
           logout()

@@ -13,9 +13,14 @@ app = FastAPI(
     description='API for YatraOne project setup.',
 )
 
+# In development, any localhost / 127.0.0.1 port is allowed so a frontend that starts
+# on a different Vite port still works. Elsewhere only BACKEND_CORS_ORIGINS is allowed.
+LOCAL_DEV_ORIGIN_REGEX = r'^http://(localhost|127\.0\.0\.1)(:\d+)?$'
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.backend_cors_origins,
+    allow_origin_regex=LOCAL_DEV_ORIGIN_REGEX if settings.environment.lower() == 'development' else None,
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],

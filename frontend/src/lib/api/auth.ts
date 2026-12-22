@@ -20,7 +20,7 @@ export type SignupPayload = {
 export type LoginPayload = {
   email: string
   password: string
-  role?: AuthRole
+  role?: AuthRole | 'ADMIN'
 }
 
 export function signup(payload: SignupPayload) {

@@ -465,3 +465,149 @@
     padding: 12px;
   }
 }
+
+/* =========================================================
+   Polish (final word on the auth popup; scoped for specificity)
+========================================================= */
+
+.auth-modal-backdrop .auth-modal {
+  width: min(100%, 540px);
+  max-height: min(94dvh, 860px);
+  padding: 30px 34px 28px;
+  border-radius: 26px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cfdbe4 transparent;
+}
+
+.auth-modal-backdrop .auth-modal .auth-close-button {
+  top: 18px;
+  right: 18px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  background: #f1f5f8;
+  color: #50677c;
+  font-size: 20px;
+}
+
+.auth-modal-backdrop .auth-modal .auth-close-button:hover {
+  background: #e3ebf1;
+  color: #063c68;
+}
+
+.auth-modal .auth-form-heading-row {
+  padding-right: 48px;
+}
+
+.auth-modal .auth-change-account {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.auth-modal .auth-heading {
+  margin: 2px 0 0;
+  font-size: clamp(24px, 3.4vw, 30px);
+  letter-spacing: -0.8px;
+}
+
+.auth-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f4f8fb;
+  list-style: none;
+}
+
+.auth-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #6c8192;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-step span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #dfe8ef;
+  color: #50677c;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.auth-step--current {
+  color: #063c68;
+}
+
+.auth-step--current span {
+  background: #0877c7;
+  color: #fff;
+}
+
+.auth-modal .auth-field input,
+.auth-modal .auth-field select {
+  min-height: 48px;
+  background: #fff;
+  border: 1px solid #d6e2ea;
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-modal .auth-field input:focus,
+.auth-modal .auth-field select:focus {
+  border-color: #0877c7;
+  box-shadow: 0 0 0 4px rgba(8, 119, 199, 0.12);
+}
+
+/* Browser autofill otherwise paints filled fields grey-blue. */
+.auth-modal .auth-field input:-webkit-autofill,
+.auth-modal .auth-field input:-webkit-autofill:hover,
+.auth-modal .auth-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #183d5a;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  caret-color: #183d5a;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.auth-modal .auth-consent-field {
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e4ebf0;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.auth-modal .auth-consent-field input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #0877c7;
+}
+
+.auth-modal .auth-submit-button {
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+  box-shadow: 0 10px 24px rgba(8, 119, 199, 0.25);
+}
+
+@media (max-width: 640px) {
+  .auth-modal-backdrop .auth-modal {
+    padding: 24px 18px 20px;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .auth-steps {
+    gap: 6px 10px;
+  }
+}

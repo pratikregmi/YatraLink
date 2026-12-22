@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useState } from 'react'
+
+import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import { getDestination, listGuides, listLanguages, type DestinationDetail, type Guide, type Place } from './api'
+import { GuideCard } from './GuideCard'
+import { CATEGORY_LABELS, destinationTone } from './labels'
+import { DestinationMap } from './map/DestinationMap'
+import { directionsUrl, distanceFrom, formatDistance } from './map/geo'
+import './map/map.css'
+import { useUserLocation } from './map/useUserLocation'
+import { PhotoCreditLine } from './PhotoCredit'
+import { destinationPhoto, placePhoto } from './photos'
+import { TouristShell } from './TouristShell'
+
+type DestinationPageProps = {
+  slug: string
+  navigate: (path: string) => void
+  onRequireLogin: () => void
+}
+
+const LANGUAGE_STORAGE_KEY = 'yatra-preferred-language'
+
+function readHashPlace() {
+  return window.location.hash.replace(/^#/, '')
+}
+
+export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationPageProps) {
+  const { user } = useAuth()
+  const [destination, setDestination] = useState<DestinationDetail | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const [error, setError] = useState('')
+  const [languages, setLanguages] = useState<string[]>([])
+  const [language, setLanguage] = useState(() => window.localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? '')
+  const [guides, setGuides] = useState<Guide[] | null>(null)
+  const [guideError, setGuideError] = useState('')
+  const [focusPlace, setFocusPlace] = useState(readHashPlace)
+  const [mapPlaceSlug, setMapPlaceSlug] = useState<string | null>(() => readHashPlace() || null)
+  const { state: userLocation, request: requestUserLocation } = useUserLocation()
+
+  useEffect(() => {
+    let active = true
+    getDestination(slug)
+      .then((data) => {
+        if (!active) return
+        setDestination(data)
+        document.title = `${data.name} · Explore Nepal · YatraLink`
+      })
+      .catch((loadError) => {
+        if (!active) return
+        if (getApiErrorStatus(loadError) === 404) setNotFound(true)
+        else setError(getApiErrorMessage(loadError, 'Could not load this destination.'))
+      })
+    listLanguages()
+      .then((data) => active && setLanguages(data))
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  // Guides are a signed-in feature: travelers log in to see and contact local people.
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    listGuides({ destination: slug, language: language || undefined })
+      .then((data) => {
+        if (active) {
+          setGuides(data)
+          setGuideError('')
+        }
+      })
+      .catch((loadError) => active && setGuideError(getApiErrorMessage(loadError, 'Could not load guides.')))
+    return () => {
+      active = false
+    }
+  }, [slug, language, user])
+
+  useEffect(() => {
+    if (!destination || !focusPlace) return
+    const element = document.getElementById(`place-${focusPlace}`)
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [destination, focusPlace])
+
+  const chooseLanguage = (value: string) => {
+    setLanguage(value)
+    setGuides(null)
+    if (value) window.localStorage.setItem(LANGUAGE_STORAGE_KEY, value)
+    else window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+  }
+
+  const heroPhoto = destinationPhoto(slug)
+
+  const focusedPlace = useMemo(
+    () => destination?.places.find((place) => place.slug === focusPlace),
+    [destination, focusPlace],
+  )
+
+  const mapPlace = useMemo(
+    () => destination?.places.find((place) => place.slug === mapPlaceSlug) ?? null,
+    [destination, mapPlaceSlug],
+  )
+
+  const showOnMap = (place: Place | null, scroll = false) => {
+    setMapPlaceSlug(place?.slug ?? null)
+    if (scroll) document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  if (notFound) {
+    return (
+      <TouristShell navigate={navigate} onRequireLogin={onRequireLogin} active="explore">
+        <div className="explore-empty explore-empty--page">
+          <strong>We couldn’t find that destination.</strong>
+          <button type="button" className="tourist-primary" onClick={() => navigate('/explore')}>Browse all destinations</button>
+        </div>
+      </TouristShell>
+    )
+  }
+
+  return (
+    <TouristShell navigate={navigate} onRequireLogin={onRequireLogin} active="explore">
+      <nav className="explore-breadcrumb" aria-label="Breadcrumb">
+        <button type="button" onClick={() => navigate('/explore')}>Explore Nepal</button>
+        <span aria-hidden="true">/</span>
+        <span>{destination?.name ?? '…'}</span>
+      </nav>
+
+      {error && <p className="explore-error" role="alert">{error}</p>}
+      {!destination && !error && <div className="destination-hero destination-hero--loading" />}
+
+      {destination && (
+        <>
+          <section
+            className={`destination-hero ${destinationTone(destination.slug)}${heroPhoto ? ' destination-hero--photo' : ''}`}
+            style={heroPhoto ? { backgroundImage: `linear-gradient(180deg, rgba(4, 24, 40, 0.15) 0%, rgba(4, 24, 40, 0.35) 45%, rgba(4, 24, 40, 0.85) 100%), url(${heroPhoto.src})` } : undefined}
+          >
+            <div>
+              <span className="explore-eyebrow">{destination.kind} · {destination.region}</span>
+              <h1>{destination.name}</h1>
+              <p>{destination.tagline}</p>
+              <div className="destination-hero-tags">
+                {destination.tags.map((tag) => <span key={tag}>{tag}</span>)}
+              </div>
+            </div>
+            <a className="tourist-primary tourist-primary--light" href="#guides">
+              Find a local guide ↓
+            </a>
+            {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark destination-hero-credit" />}
+          </section>
+
+          <DestinationMap
+            destination={destination}
+            selected={mapPlace}
+            onSelect={(place) => showOnMap(place)}
+            userLocation={userLocation}
+            onLocate={requestUserLocation}
+          />
+
+          <section className="destination-layout">
+            <div className="destination-main">
+              <p className="destination-summary">{destination.summary}</p>
+
+              <h2 className="destination-section-title">Places to visit</h2>
+              <div className="place-list">
+                {destination.places.map((place) => (
+                  <article
+                    key={place.slug}
+                    id={`place-${place.slug}`}
+                    className={`place-card${place.slug === focusPlace ? ' place-card--focus' : ''}${placePhoto(place.slug) ? ' place-card--photo' : ''}`}
+                  >
+                    {placePhoto(place.slug) && (
+                      <img className="place-card-photo" src={placePhoto(place.slug)!.src} alt={placePhoto(place.slug)!.caption} loading="lazy" decoding="async" />
+                    )}
+                    <span className="place-kind">{place.kind}</span>
+                    <h3>{place.name}</h3>
+                    <p>{place.description}</p>
+                    <div className="place-card-map-row">
+                      <button type="button" className="tourist-link-button" onClick={() => showOnMap(place, true)}>
+                        📍 Show on map
+                      </button>
+                      <a
+                        className="tourist-link-button"
+                        href={directionsUrl(place.maps_query || `${place.name}, ${destination.name}`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Directions ↗
+                      </a>
+                      {distanceFrom(userLocation, place.location) !== null && (
+                        <span className="place-distance">
+                          ≈ {formatDistance(distanceFrom(userLocation, place.location)!)} away
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="tourist-link-button"
+                      onClick={() => {
+                        setFocusPlace(place.slug)
+                        window.history.replaceState({}, '', `#${place.slug}`)
+                        document.getElementById('guides')?.scrollIntoView({ behavior: 'smooth' })
+                      }}
+                    >
+                      Guides for {place.name} →
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <aside className="destination-facts">
+              <div>
+                <span>Best time to visit</span>
+                <p>{destination.best_time}</p>
+              </div>
+              <div>
+                <span>Getting there</span>
+                <p>{destination.getting_there}</p>
+              </div>
+              <div>
+                <span>Helpful local services</span>
+                <p>{destination.suggested_services.map((service) => CATEGORY_LABELS[service]).join(' · ')}</p>
+              </div>
+              <small>General guidance only. Check current conditions, permits and entry fees before you travel.</small>
+            </aside>
+          </section>
+
+          <section className="guides-section" id="guides">
+            <div className="guides-heading">
+              <div>
+                <span className="explore-eyebrow">Local people</span>
+                <h2>
+                  Guides for {focusedPlace ? focusedPlace.name : destination.name}
+                </h2>
+                <p>Approved guides who cover {destination.name}. Pick the language you’re most comfortable in.</p>
+              </div>
+              {user && (
+                <label className="language-filter">
+                  <span>I speak</span>
+                  <select value={language} onChange={(event) => chooseLanguage(event.target.value)}>
+                    <option value="">Any language</option>
+                    {languages.map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {!user && (
+              <div className="guides-locked">
+                <span aria-hidden="true">🔒</span>
+                <div>
+                  <strong>Log in to see local guides in {destination.name}</strong>
+                  <p>Create a free traveler account to view guide profiles, languages and reviews, and to request a booking.</p>
+                </div>
+                <button type="button" className="tourist-primary" onClick={onRequireLogin}>Log in or sign up</button>
+              </div>
+            )}
+
+            {user && guideError && <p className="explore-error" role="alert">{guideError}</p>}
+            {user && !guides && !guideError && <div className="explore-skeleton-grid">{[0, 1].map((key) => <span key={key} />)}</div>}
+
+            {user && guides && guides.length === 0 && (
+              <div className="explore-empty">
+                <strong>
+                  No approved guides {language ? `who speak ${language} ` : ''}cover {destination.name} yet.
+                </strong>
+                <p>
+                  YatraLink is new and guides are joining. {language ? 'Try “Any language”, or check back soon.' : 'Check back soon.'}
+                </p>
+                {language && (
+                  <button type="button" className="explore-chip" onClick={() => chooseLanguage('')}>Show all languages</button>
+                )}
+              </div>
+            )}
+
+            {user && guides && guides.length > 0 && (
+              <div className="guide-grid">
+                {guides.map((guide) => (
+                  <GuideCard
+                    key={guide.id}
+                    guide={guide}
+                    highlightLanguage={language}
+                    onOpen={() => {
+                      navigate(`/guides/${guide.id}?from=${destination.slug}`)
+                      window.scrollTo({ top: 0 })
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </TouristShell>
+  )
+}

@@ -66,6 +66,18 @@ class VerificationService:
     def trust_level(self, provider_id: int) -> str:
         records = self.verifications.list_for_provider(provider_id)
         approved = sum(record.status == VerificationStatus.APPROVED for record in records)
+        return self._level_for(approved)
+
+    def list_for_providers(self, provider_ids: list[int]) -> dict[int, list[ProviderVerification]]:
+        return self.verifications.list_for_providers(provider_ids)
+
+    def trust_levels(self, provider_ids: list[int]) -> dict[int, str]:
+        """Trust level per provider, from approved verification records, in one query."""
+        counts = self.verifications.approved_counts(provider_ids)
+        return {provider_id: self._level_for(counts.get(provider_id, 0)) for provider_id in provider_ids}
+
+    @staticmethod
+    def _level_for(approved: int) -> str:
         if approved >= 4:
             return 'high'
         if approved >= 2:

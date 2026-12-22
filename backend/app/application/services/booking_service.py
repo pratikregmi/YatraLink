@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from app.application.exceptions import ApplicationError
+from app.application.services.notification_service import NotificationService
+from app.application.time_utils import to_utc_datetime, utc_now
 from app.infrastructure.repositories.availability_repository import AvailabilityRepository
 from app.infrastructure.repositories.booking_repository import BookingRepository
 from app.infrastructure.repositories.provider_repository import ProviderRepository
@@ -11,8 +13,9 @@ from app.models import Booking, BookingStatus, User, UserRole
 
 
 class BookingService:
-    def __init__(self, db):
+    def __init__(self, db, notifications: NotificationService | None = None):
         self.db = db
+        self.notifications = notifications or NotificationService()
         self.bookings = BookingRepository(db)
         self.providers = ProviderRepository(db)
         self.availability = AvailabilityRepository(db)
@@ -50,6 +53,10 @@ class BookingService:
         provider = self.providers.get_by_id(provider_id, approved_only=True)
         if provider is None:
             raise ApplicationError('Approved provider not found', 404)
+        if provider.user_id == tourist.id:
+            raise ApplicationError('You cannot book your own provider profile', 400)
+        if tourist.role != UserRole.TOURIST:
+            raise ApplicationError('Only traveler accounts can request bookings', 403)
         if provider.daily_rate is None:
             raise ApplicationError('Provider has no bookable daily rate', 400)
 
@@ -76,6 +83,7 @@ class BookingService:
         self.db.add(booking)
         self.db.commit()
         self.db.refresh(booking)
+        self.notifications.booking_requested(booking)
         return booking
 
     def change_status(self, *, actor: User, booking_id: int, status: BookingStatus) -> Booking:
@@ -98,6 +106,8 @@ class BookingService:
             raise ApplicationError('Only the provider can perform this transition', 403)
         if status == BookingStatus.CANCELLED and not (is_tourist or is_provider or actor.role == UserRole.ADMIN):
             raise ApplicationError('Only the booking participants can cancel', 403)
+        if status == BookingStatus.COMPLETED and utc_now() < to_utc_datetime(booking.end_date):
+            raise ApplicationError('A booking can only be completed after its end date', 409)
         if status == BookingStatus.ACCEPTED:
             overlap = self.bookings.accepted_overlap(
                 booking.provider_id,
@@ -111,4 +121,5 @@ class BookingService:
         booking.status = status
         self.db.commit()
         self.db.refresh(booking)
+        self.notifications.booking_status_changed(booking, changed_by_provider=is_provider)
         return booking

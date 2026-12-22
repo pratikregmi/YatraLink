@@ -254,3 +254,41 @@
     grid-template-columns: 1fr;
   }
 }
+
+.provider-choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.provider-choices legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.provider-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.provider-chip {
+  padding: 7px 13px;
+  border: 1px solid #cfdbe4;
+  border-radius: 999px;
+  background: #fff;
+  color: #2c4a61;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.provider-chip:hover {
+  border-color: #0877c7;
+}
+
+.provider-chip--on {
+  border-color: #0877c7;
+  background: #0877c7;
+  color: #fff;
+}

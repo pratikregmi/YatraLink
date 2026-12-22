@@ -35,11 +35,11 @@ class ReviewService:
     def list_for_provider(self, provider_id: int) -> tuple[list[Review], float | None]:
         return self.reviews.list_for_provider(provider_id), self.reviews.average_for_provider(provider_id)
 
-    def hide(self, *, review_id: int) -> Review:
+    def hide(self, *, review_id: int, hidden: bool = True) -> Review:
         review = self.reviews.get(review_id)
         if review is None:
             raise ApplicationError('Review not found', 404)
-        review.is_hidden = True
+        review.is_hidden = hidden
         self.db.commit()
         self.db.refresh(review)
         return review

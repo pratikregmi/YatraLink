@@ -12,7 +12,13 @@ from app.application.services.verification_service import VerificationService
 from app.application.services.review_service import ReviewService
 from app.api.v1.endpoints.auth import get_current_user, get_db
 from app.models import Provider, ProviderCategory, User
-from app.schemas.providers import ProviderDiscoveryResponse, ProviderOnboardRequest, ProviderResponse
+from app.schemas.providers import (
+    ProviderDiscoveryResponse,
+    ProviderOnboardRequest,
+    ProviderResponse,
+    ProviderServiceAreasRequest,
+    ProviderUpdateRequest,
+)
 from app.schemas.bookings import AvailabilityRequest, AvailabilityResponse
 from app.schemas.verifications import VerificationResponse, VerificationSubmitRequest
 from app.schemas.reviews import ReviewCreateRequest, ReviewListResponse, ReviewResponse
@@ -38,6 +44,7 @@ def discover_providers(
     category: ProviderCategory | None = Query(default=None),
     language: str | None = Query(default=None, min_length=1, max_length=80),
     region: str | None = Query(default=None, min_length=1, max_length=120),
+    destination: str | None = Query(default=None, min_length=1, max_length=80),
     min_price: Decimal | None = Query(default=None, ge=0),
     max_price: Decimal | None = Query(default=None, ge=0),
     service: ProviderService = Depends(get_provider_service),
@@ -49,29 +56,45 @@ def discover_providers(
         category=category,
         language=language,
         region=region,
+        destination=destination.strip().lower() if destination else None,
         min_price=min_price,
         max_price=max_price,
     )
-    return [_provider_payload(provider, verification_service) for provider in providers]
+    return _provider_payloads(providers, service, verification_service)
 
 
 def raise_application_error(error: ApplicationError) -> None:
     raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
-def _provider_payload(provider: Provider, verification_service: VerificationService) -> dict:
-    return {
-        'id': provider.id,
-        'user_id': provider.user_id,
-        'category': provider.category,
-        'bio': provider.bio,
-        'years_experience': provider.years_experience,
-        'daily_rate': provider.daily_rate,
-        'languages': provider.languages,
-        'region': provider.region,
-        'status': provider.status,
-        'trust_level': verification_service.trust_level(provider.id),
-    }
+def _provider_payloads(
+    providers: list[Provider],
+    service: ProviderService,
+    verification_service: VerificationService,
+) -> list[dict]:
+    """Public profile payloads. Trust levels and review stats are loaded in batches."""
+    ids = [provider.id for provider in providers]
+    trust_levels = verification_service.trust_levels(ids)
+    stats = service.review_stats(ids)
+    return [
+        {
+            'id': provider.id,
+            'user_id': provider.user_id,
+            'full_name': provider.full_name,
+            'category': provider.category,
+            'bio': provider.bio,
+            'years_experience': provider.years_experience,
+            'daily_rate': provider.daily_rate,
+            'languages': provider.languages,
+            'region': provider.region,
+            'destinations': provider.destinations,
+            'status': provider.status,
+            'trust_level': trust_levels[provider.id],
+            'review_count': stats[provider.id][0],
+            'average_rating': stats[provider.id][1],
+        }
+        for provider in providers
+    ]
 
 
 @router.post('/onboard', response_model=ProviderResponse, status_code=status.HTTP_201_CREATED)
@@ -89,24 +112,53 @@ def onboard_provider(
             daily_rate=payload.daily_rate,
             languages=payload.languages,
             region=payload.region,
+            destinations=payload.destinations,
         )
     except ApplicationError as error:
         raise_application_error(error)
     raise AssertionError('unreachable')
 
 
-@router.get('/me', response_model=ProviderResponse)
+@router.get('/me', response_model=ProviderDiscoveryResponse)
 def get_my_provider_profile(
     current_user: User = Depends(get_current_user),
     service: ProviderService = Depends(get_provider_service),
-) -> Provider:
+    verification_service: VerificationService = Depends(get_verification_service),
+) -> dict:
     provider = service.get_by_user_id(current_user.id)
     if provider is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail='Provider profile not found',
         )
-    return provider
+    return _provider_payloads([provider], service, verification_service)[0]
+
+
+@router.patch('/me', response_model=ProviderDiscoveryResponse)
+def update_my_provider_profile(
+    payload: ProviderUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    service: ProviderService = Depends(get_provider_service),
+    verification_service: VerificationService = Depends(get_verification_service),
+) -> dict:
+    try:
+        provider = service.update_profile(current_user=current_user, changes=payload.model_dump(exclude_unset=True))
+    except ApplicationError as error:
+        raise_application_error(error)
+    return _provider_payloads([provider], service, verification_service)[0]
+
+
+@router.put('/me/destinations', response_model=ProviderResponse)
+def set_my_destinations(
+    payload: ProviderServiceAreasRequest,
+    current_user: User = Depends(get_current_user),
+    service: ProviderService = Depends(get_provider_service),
+) -> Provider:
+    try:
+        return service.set_service_areas(current_user=current_user, destinations=payload.destinations)
+    except ApplicationError as error:
+        raise_application_error(error)
+    raise AssertionError('unreachable')
 
 
 @router.get('/verifications', response_model=list[VerificationResponse])
@@ -206,7 +258,7 @@ def get_provider(
     verification_service: VerificationService = Depends(get_verification_service),
 ) -> dict:
     try:
-        return _provider_payload(service.get_approved(provider_id), verification_service)
+        return _provider_payloads([service.get_approved(provider_id)], service, verification_service)[0]
     except ApplicationError as error:
         raise_application_error(error)
     raise AssertionError('unreachable')

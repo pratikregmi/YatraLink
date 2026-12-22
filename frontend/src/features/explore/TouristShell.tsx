@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react'
+
+import { Logo } from '../../components/brand/Logo'
+import { SiteHeader, type HeaderSection } from '../../components/layout/SiteHeader'
+import './explore.css'
+
+type TouristShellProps = {
+  navigate: (path: string) => void
+  onRequireLogin: () => void
+  active?: HeaderSection
+  children: ReactNode
+}
+
+export function TouristShell({ navigate, onRequireLogin, active = 'none', children }: TouristShellProps) {
+  const go = (path: string) => {
+    navigate(path)
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <div className="tourist-shell">
+      <SiteHeader navigate={navigate} active={active} onGetStarted={onRequireLogin} placement="sticky" />
+
+      <div className="tourist-content">{children}</div>
+
+      <footer className="tourist-footer">
+        <Logo onClick={() => go('/')} />
+        <span>Travel details are general guidance. Check current conditions, permits and fees before you go.</span>
+        <span className="tourist-footer-end">
+          © 2026 YatraLink
+          <button type="button" className="tourist-staff-link" onClick={() => go('/credits')}>
+            Photo credits
+          </button>
+          <button type="button" className="tourist-staff-link" onClick={() => go('/admin')}>
+            Staff sign-in
+          </button>
+        </span>
+      </footer>
+    </div>
+  )
+}

@@ -1,93 +1,134 @@
-# YatraLink
+# YatraLink (YatraOne)
 
-YatraOne is a Nepal-based tourism marketplace connecting travelers with local guides, drivers, and service providers. This repository currently contains the foundation branch for the platform architecture and shared development setup.
+YatraOne is a Nepal tourism marketplace that connects travelers with local
+guides, sherpas, trekking guides, porters and drivers.
+
+The first half of this README describes the code as it is today. The
+"Product vision" section further down describes plans; anything there that is
+not listed under "What is built" is not implemented yet.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, axios, oxlint |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Pydantic v2, pydantic-settings |
+| Database | SQLite in development (via `DATABASE_URL`; Postgres-ready, `psycopg` installed) |
+| Migrations | Alembic |
+| Auth | Argon2 password hashing, PyJWT access tokens, rotating refresh tokens in an httpOnly cookie, CSRF double-submit cookie |
+| Tests and CI | pytest, ruff, GitHub Actions |
 
 ## Repository structure
 
-- `frontend/` – React + TypeScript + Vite application
-- `backend/` – FastAPI + SQLAlchemy + Pydantic service foundation
-- `docs/` – project documentation and engineering instructions
-- `.github/` – CI workflow configuration
-- `README.md` – project overview and setup notes
+```
+backend/
+  app/
+    api/v1/endpoints/       HTTP routes (auth, providers, bookings, admin)
+    application/services/   business logic
+    infrastructure/         repositories, JWT, password hashing, CSRF, mailer
+    schemas/                Pydantic request and response models
+    models.py               SQLAlchemy models
+    config.py               env-driven settings
+    commands/               admin bootstrap and password reset scripts
+  alembic/versions/         database migrations
+  tests/
+frontend/
+  src/
+    components/auth/        auth modal and protected route
+    routes/                 account, login, signup, provider onboarding pages
+    lib/                    axios client and auth context
+docs/                       development notes
+.github/workflows/          CI
+```
 
-## Current feature scope
+## What is built
 
-The current branch includes:
+- Tourist and local-guide signup and login, email/password
+- Access and refresh tokens with rotation, refresh-token reuse detection, logout
+- Optional email verification and password reset (one-use, hashed tokens; console mailer in dev)
+- Provider onboarding, provider profile, availability calendar (blocked days)
+- Provider discovery with filters (category, language, region, price)
+- Provider verification submissions reviewed by admins; trust level is derived
+  only from approved verification records
+- Booking requests with a status workflow (requested, accepted, declined,
+  cancelled, completed) and overlap protection on accept
+- Reviews on completed bookings, with admin hiding
+- Admin: user management, provider approval, audit log
+- Frontend: landing page, auth flows, account page, provider onboarding
 
-- Tourist and local-guide signup and login
-- Password hashing and JWT authentication
-- Protected `/api/v1/auth/me` profile endpoint
-- Frontend auth context and protected account route
-- Role-specific account profile and logout flow
-- Alembic migration for the users table
-- Health endpoint, CORS setup, linting, and tests
-
-Marketplace features such as search, bookings, payments, messaging, reviews,
-dashboards, and AI features are not implemented yet.
+Not built yet: payments, messaging, maps and location search, transport,
+trekking and experience listings, dashboards, AI features.
 
 ## Local development
 
-### Codespaces setup
-
-When the Codespace is created, `.devcontainer/setup.sh` creates or reuses the
-root `.venv`, installs the root `requirements.txt`, installs frontend packages,
-and copies environment templates. The virtual environment and `node_modules`
-are ignored by Git and remain available while switching branches in the same
-Codespace. Source dependency changes on a branch should be installed once with
-the commands below.
-
-### Start the backend
+### Backend
 
 ```bash
-cd /workspaces/YatraLink/backend
-source ../.venv/bin/activate
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python3 -m venv venv                 # once, at the repo root
+source venv/bin/activate
+pip install -r requirements.txt
+cd backend
+cp .env.example .env                 # then set your own values
+alembic upgrade head
+uvicorn app.main:app --reload --port 8010
 ```
 
-The API is available at `http://localhost:8000` and its interactive docs are
-at `http://localhost:8000/docs`.
+API: `http://127.0.0.1:8010`. Interactive docs: `http://127.0.0.1:8010/docs`.
 
-### Start the frontend
-
-Open a second terminal in the same Codespace:
+### Frontend
 
 ```bash
-cd /workspaces/YatraLink/frontend
-npm run dev -- --host 0.0.0.0 --port 5173
+cd frontend
+npm ci
+npm run dev
 ```
 
-Open the forwarded frontend port shown by VS Code, normally
-`http://localhost:5173`.
+Open `http://127.0.0.1:5180`. The Vite dev server proxies `/api` to
+`http://127.0.0.1:8010`. Keep `VITE_API_BASE_URL=/api/v1` in `frontend/.env`;
+set `VITE_PROXY_TARGET` to point the proxy at another backend.
 
-If dependencies changed on the current branch, run:
+### Codespaces
 
-```bash
-cd /workspaces/YatraLink
-.venv/bin/python -m pip install -r requirements.txt
-npm --prefix frontend install
-```
+`.devcontainer/setup.sh` creates the virtualenv, installs Python and frontend
+dependencies and copies the environment templates when the Codespace starts.
+
+## Environment variables
+
+Backend (`backend/.env`, see `backend/.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `APP_ENV` | `development` or `production`. Production refuses default secrets. |
+| `DATABASE_URL` | SQLAlchemy URL. Default `sqlite:///./yatraone.db`. |
+| `BACKEND_CORS_ORIGINS` | Allowed frontend origins (JSON list or comma-separated). |
+| `JWT_ACCESS_TOKEN_SECRET_KEY`, `JWT_REFRESH_TOKEN_SECRET_KEY` | Signing secrets, at least 32 characters in production. |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `JWT_REFRESH_TOKEN_EXPIRE_DAYS` | Token lifetimes. |
+| `REFRESH_COOKIE_SECURE` | Must be `true` in production. |
+| `EMAIL_VERIFICATION_REQUIRED` | Require verified email before login. |
+
+Frontend: `VITE_API_BASE_URL` (optional, default `/api/v1`).
+
+Never commit `.env` files. Only `.env.example` files are tracked.
 
 ## Health check
 
-```http
-GET /api/v1/health
-```
-
-```json
-{
-  "status": "ok",
-  "service": "yatraone-api"
-}
-```
+`GET /api/v1/health` returns `{"status": "ok", "service": "yatraone-api"}`.
 
 ## Verification
 
-- Frontend lint/build: `npm run lint` and `npm run build`
-- Backend tests/lint: `pytest -q` and `ruff check .`
+Run before every commit:
 
-The local SQLite database and virtual environment are intentionally not
-committed. They are recreated or reused inside the Codespace from the tracked
-dependency files and migrations.
+```bash
+cd backend && python -m pytest -q && ruff check . && alembic check
+cd frontend && npm run lint && npm run build
+```
+
+---
+
+## Product vision
+
+The rest of this document describes the planned product. It is not a list of
+current features.
 
 🚘 Private Cars
 🚙 SUVs
@@ -475,83 +516,13 @@ The platform should be designed to expand beyond the initial use case.
 
 🏗️ Technology Stack
 
-The exact stack may evolve during development.
+See "Tech stack" and "Repository structure" at the top of this README. The
+stack in use is React + TypeScript + Vite on the frontend and FastAPI +
+SQLAlchemy + Alembic on the backend.
 
-Recommended architecture:
+Possible future integrations: Mapbox or Google Maps, Google sign-in, a payment
+provider.
 
-Frontend
-Next.js
-React
-TypeScript
-Tailwind CSS
-UI
-shadcn/ui
-Lucide Icons
-Backend
-Next.js API / Node.js
-REST or API-based architecture
-Database
-PostgreSQL
-ORM
-Prisma
-Authentication
-Secure authentication system
-Email authentication
-Google authentication
-Future authentication providers
-Maps
-
-Potential integrations:
-
-Mapbox
-Google Maps
-Infrastructure
-
-Designed for future deployment on modern cloud infrastructure.
-
-📁 Suggested Project Structure
-yatraone/
-│
-├── app/
-│   ├── page.tsx
-│   ├── guides/
-│   ├── trekking/
-│   ├── transport/
-│   ├── experiences/
-│   ├── provider/
-│   ├── dashboard/
-│   └── admin/
-│
-├── components/
-│   ├── ui/
-│   ├── marketplace/
-│   ├── guides/
-│   ├── trekking/
-│   ├── transport/
-│   ├── booking/
-│   ├── trust/
-│   └── maps/
-│
-├── lib/
-│   ├── auth/
-│   ├── database/
-│   ├── maps/
-│   ├── search/
-│   └── verification/
-│
-├── prisma/
-│   └── schema.prisma
-│
-├── public/
-│   ├── images/
-│   └── icons/
-│
-├── tests/
-│
-├── .github/
-│   └── copilot-instructions.md
-│
-└── README.md
 🗃️ Core Data Model
 
 The platform is designed around marketplace entities.
@@ -654,51 +625,11 @@ Sensitive information must never be unnecessarily exposed.
 
 🧪 Development Status
 
-YatraOne is currently in the early product development / prototyping stage.
+Early product development. See "What is built" at the top of this README for
+the features that exist in code today.
 
-Current focus
-Product concept
-UX/UI design
-Marketplace architecture
-Guide discovery
-Provider profiles
-Verification architecture
-Booking workflows
-Transport marketplace
-Future AI architecture
-Planned development
-
-Landing page
-
-Tourist marketplace
-
-Guide discovery
-
-Provider profiles
-
-Location-based search
-
-Multilingual matching
-
-Booking system
-
-Messaging
-
-Reviews & ratings
-
-Provider dashboard
-
-Transport marketplace
-
-Trekking marketplace
-
-Experiences marketplace
-
-Admin dashboard
-
-Payment integration
-
-AI travel assistant
+Planned next: provider search UI, booking UI, provider dashboard, messaging,
+payments, transport, trekking and experiences marketplaces, AI travel assistant.
 
 ⚠️ Project Disclaimer
 
@@ -766,53 +697,7 @@ Example:
 git checkout -b feature/nearby-guide-discovery
 💻 Getting Started
 
-Clone the repository:
-
-git clone https://github.com/YOUR_USERNAME/YatraOne.git
-
-Navigate into the project:
-
-cd YatraOne
-
-Install dependencies:
-
-npm install
-
-Create your environment file:
-
-cp .env.example .env
-
-Configure the required environment variables.
-
-Run the development server:
-
-npm run dev
-
-Open:
-
-http://localhost:3000
-🔑 Environment Variables
-
-Example:
-
-DATABASE_URL=
-NEXTAUTH_SECRET=
-NEXTAUTH_URL=
-
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-
-MAPBOX_TOKEN=
-
-PAYMENT_PROVIDER_KEY=
-
-Never commit secrets or API keys to GitHub.
-
-Use:
-
-.env.local
-
-and add secret files to .gitignore.
+See "Local development" and "Environment variables" at the top of this README.
 
 🧑‍💻 Development Principles
 

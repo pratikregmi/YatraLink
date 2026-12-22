@@ -14,6 +14,14 @@ class AuthTokenRepository:
     def get_email_verification(self, token_hash: str) -> EmailVerificationToken | None:
         return self.db.query(EmailVerificationToken).filter(EmailVerificationToken.token_hash == token_hash).first()
 
+    def latest_email_verification(self, user_id: int) -> EmailVerificationToken | None:
+        return (
+            self.db.query(EmailVerificationToken)
+            .filter(EmailVerificationToken.user_id == user_id)
+            .order_by(EmailVerificationToken.id.desc())
+            .first()
+        )
+
     def get_password_reset(self, token_hash: str) -> PasswordResetToken | None:
         return self.db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_hash).first()
 

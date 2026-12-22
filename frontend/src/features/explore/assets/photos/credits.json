@@ -1,0 +1,254 @@
+{
+  "kathmandu": {
+    "caption": "Swayambhunath, Kathmandu",
+    "author": "Nabin K. Sapkota",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Swayambhunath_2018.jpg"
+  },
+  "patan": {
+    "caption": "Patan Durbar Square",
+    "author": "Zulufive",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Patan_durbar_square.jpg"
+  },
+  "bhaktapur": {
+    "caption": "Bhaktapur Durbar Square",
+    "author": "Bikram Pratap Singh",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Bhaktapur_Durbar_Square.jpg"
+  },
+  "nagarkot": {
+    "caption": "Changu Narayan Temple, near Nagarkot",
+    "author": "Dhilung Kirat from Santa Barbara, CA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nepal_-_Changu_Narayan_(3566057331).jpg"
+  },
+  "pokhara": {
+    "caption": "Phewa Lake, Pokhara",
+    "author": "Jmhullot",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Phewa_lake,_Pokhara.jpg"
+  },
+  "annapurna-region": {
+    "caption": "Machapuchare from the Annapurna Sanctuary",
+    "author": "Nancy Collins",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Machapuchre-wow.jpg"
+  },
+  "everest-region": {
+    "caption": "Ama Dablam, Everest region",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Himalayas,_Ama_Dablam,_Nepal.jpg"
+  },
+  "chitwan": {
+    "caption": "Wetland in Chitwan National Park",
+    "author": "Vadim Tolbatov",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chitwan_swamp.jpg"
+  },
+  "lumbini": {
+    "caption": "Maya Devi Temple, Lumbini",
+    "author": "Bibek Raj Pandeya",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BRP_Lumbini_Mayadevi_temple.jpg"
+  },
+  "kathmandu-durbar-square": {
+    "caption": "Kathmandu Durbar Square",
+    "author": "Artha at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Basantapurpalace.JPG"
+  },
+  "boudhanath": {
+    "caption": "Boudhanath Stupa",
+    "author": "Sunuwargr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boudhanath_Stupa_%E2%80%93_A_Sacred_Buddhist_Monument_of_Kathmandu,_Nepal.jpg"
+  },
+  "pashupatinath": {
+    "caption": "Pashupatinath Temple",
+    "author": "Bijay Chaurasia",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pashupatinath_Temple-2020.jpg"
+  },
+  "nyatapola-temple": {
+    "caption": "Nyatapola Temple, Bhaktapur",
+    "author": "Thomas Fuhrmann",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kathmandu_und_Bhaktapur_2013-05-11_16-03-39.jpg"
+  },
+  "namche-bazaar": {
+    "caption": "Namche Bazaar",
+    "author": "stevehicks",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Namche_Bazaar_Nepal.jpg"
+  },
+  "thamel": {
+    "caption": "Thamel at night, Kathmandu",
+    "author": "Saddam Hussain Ansari",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thamel_at_Night_-_Kathmandu,_Nepal_(1).jpg"
+  },
+  "garden-of-dreams": {
+    "caption": "Garden of Dreams, Kathmandu",
+    "author": "Krish Dulal",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Garden_of_Dreams.jpg"
+  },
+  "patan-museum": {
+    "caption": "Patan Museum",
+    "author": "Bijay Chaurasia",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Patan_museum-Patan_Durbar_Square-2054.jpg"
+  },
+  "krishna-mandir": {
+    "caption": "Krishna Mandir, Patan Durbar Square",
+    "author": "Chainwit.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lalitpur_Patan_Durbar_Square_2023_02.jpg"
+  },
+  "golden-temple": {
+    "caption": "Golden Temple (Hiranya Varna Mahavihar), Patan",
+    "author": "Allie_Caulfield from Germany",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015-03-30_04-15_Nepal_926_Patan,_Lalitpur,_Golden_Temple_(16769604853).jpg"
+  },
+  "nagarkot-view-tower": {
+    "caption": "Himalayan view from Nagarkot",
+    "author": "松岡明芳",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015-03-18_Annapurna,Nagarkot_DSCF2140.jpg"
+  },
+  "sarangkot": {
+    "caption": "Sunset flight above the hills, Sarangkot",
+    "author": "Q-lieb-in",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sunset_flying_above_Himalayas.jpg"
+  },
+  "world-peace-pagoda": {
+    "caption": "World Peace Pagoda (Shanti Stupa), Pokhara",
+    "author": "PageantUpdatess",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pokhara-Shanti-Stupa.jpg"
+  },
+  "davis-falls": {
+    "caption": "Davis Falls, Pokhara",
+    "author": "Satyamfxr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Davis_Fall-Sfxr.jpg"
+  },
+  "poon-hill": {
+    "caption": "Sunrise from Poon Hill",
+    "author": "Thapaliyashreeram",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poon_hill_sunrise.jpg"
+  },
+  "ghandruk": {
+    "caption": "Ghandruk village",
+    "author": "Bijaya2043",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ghandruk_HDR6.jpg"
+  },
+  "annapurna-base-camp": {
+    "caption": "Annapurna Base Camp at night",
+    "author": "Ummidnp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Under_stars_and_snows.jpg"
+  },
+  "everest-base-camp": {
+    "caption": "Khumbutse, Khumbu Glacier and Everest Base Camp",
+    "author": "Peellden",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Khumbutse.jpg"
+  },
+  "tengboche-monastery": {
+    "caption": "Tengboche Monastery",
+    "author": "Billjones94",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Front_view_of_the_iconic_Tengboche_Monastery_in_Nepal,_on_the_route_of_Everest_Base_camp_trek,_photographed_on_November_27,_2023.jpg"
+  },
+  "kala-patthar": {
+    "caption": "View from Kala Patthar",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kala_Patthar_Mountain,_Nepal,_Asia.jpg"
+  },
+  "sauraha": {
+    "caption": "Sauraha, Chitwan",
+    "author": "Ralf Lotys (Sicherlich)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2009-03_Sauraha_07.jpg"
+  },
+  "lumbini-monastic-zone": {
+    "caption": "World Peace Pagoda, Lumbini Monastic Zone",
+    "author": "Samman Humagain",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peace_Pagoda_of_Lumbini.JPG"
+  },
+  "ashoka-pillar": {
+    "caption": "Ashoka Pillar, Lumbini",
+    "author": "Shadow Ayush",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ashoka_Pillar,_Lumbini,_Rupandehi,_Nepal.jpg"
+  },
+  "pottery-square": {
+    "caption": "Pottery Square, Bhaktapur",
+    "author": "Cheryl Marland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bhaktapur-Nepal-Pottery-Square_(3013286049).jpg"
+  },
+  "dattatreya-square": {
+    "caption": "Dattatreya Temple, Tachupal Tole, Bhaktapur",
+    "author": "Gerd Eichmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bhaktapur-Tacapala_Tole-04-Dattatreya_Mandir-2015-gje.jpg"
+  },
+  "tharu-village": {
+    "caption": "Mokha wall art in a Tharu home",
+    "author": "Sanjib Chaudhary",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mokha_Art1.jpg"
+  },
+  "annapurna-circuit": {
+    "caption": "Thorong La pass from the Muktinath valley, Annapurna Circuit",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muktinath_Valley,_View_of_Thorong_La_Pass,_Mountains,_Nepal.jpg"
+  }
+}

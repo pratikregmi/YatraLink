@@ -1,0 +1,78 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #063c68;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.brand-logo-text {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #063c68;
+}
+
+.brand-logo-text span {
+  color: #0877c7;
+}
+
+/* Pin mark: italic Y with a map pin */
+.brand-logo-pin-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-logo-y {
+  color: #0877c7;
+  font-size: 25px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+}
+
+.brand-logo-dot {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50% 50% 50% 0;
+  background: #e3344b;
+  transform: rotate(-45deg);
+}
+
+.brand-logo-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Tile mark: alternate square logo */
+.brand-logo-tile-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0877c7, #063c68);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
+}
+
+.brand-logo--light .brand-logo-text,
+.brand-logo--light .brand-logo-y {
+  color: #fff;
+}
+
+.brand-logo--light .brand-logo-text span {
+  color: #9fd4ff;
+}

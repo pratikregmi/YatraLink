@@ -3195,3 +3195,291 @@ a {
     grid-column: auto;
   }
 }
+
+
+/* =========================================================
+   HOMEPAGE MOTION
+   Restrained, transform/opacity-only animations for the landing
+   page. Scoped to landing classes and [data-reveal]; the auth
+   modal (auth-*) is intentionally not touched.
+
+   Entrance keyframes use `backwards` fill so each element settles
+   back to its normal styles afterwards. That keeps the existing
+   hover transforms on cards and buttons working.
+========================================================= */
+
+.landing-page {
+  --motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes map-line-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes map-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes map-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+
+/* ---------- Hero: plays once on load (CSS only) ---------- */
+
+.hero-background {
+  animation: hero-settle 1400ms var(--motion-ease) backwards;
+}
+
+.hero h1 {
+  animation: hero-rise 650ms var(--motion-ease) 80ms backwards;
+}
+
+.hero-subtitle {
+  animation: hero-rise 650ms var(--motion-ease) 200ms backwards;
+}
+
+.search-container {
+  animation: hero-rise 650ms var(--motion-ease) 320ms backwards;
+  transition: box-shadow 0.25s ease;
+}
+
+.search-container:focus-within {
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.17),
+    0 0 0 3px rgba(8, 119, 199, 0.28);
+}
+
+
+/* ---------- Scroll reveal (class toggled from App.tsx) ---------- */
+
+.landing-page[data-motion='ready'] [data-reveal]:not(.is-visible) {
+  opacity: 0;
+}
+
+.landing-page [data-reveal].is-visible {
+  animation: reveal-up 600ms var(--motion-ease) var(--reveal-delay, 0ms) backwards;
+}
+
+/* Stagger: short delays, max ~280ms */
+.how-content > h2[data-reveal] {
+  --reveal-delay: 60ms;
+}
+
+.how-content > .how-description[data-reveal] {
+  --reveal-delay: 120ms;
+}
+
+.service-card[data-reveal]:nth-child(2),
+.step[data-reveal]:nth-child(2),
+.trust-inner > [data-reveal]:nth-child(2),
+.final-content > [data-reveal]:nth-child(2),
+.footer-main > [data-reveal]:nth-child(2) {
+  --reveal-delay: 80ms;
+}
+
+.service-card[data-reveal]:nth-child(3),
+.step[data-reveal]:nth-child(3),
+.trust-inner > [data-reveal]:nth-child(3),
+.final-content > [data-reveal]:nth-child(3),
+.footer-main > [data-reveal]:nth-child(3) {
+  --reveal-delay: 160ms;
+}
+
+.service-card[data-reveal]:nth-child(4),
+.final-content > [data-reveal]:nth-child(4),
+.footer-main > [data-reveal]:nth-child(4) {
+  --reveal-delay: 240ms;
+}
+
+.intro-right[data-reveal] {
+  --reveal-delay: 100ms;
+}
+
+.how-visual .visual-card[data-reveal] {
+  --reveal-delay: 120ms;
+}
+
+
+/* ---------- Journey map: draws in once the card is revealed ---------- */
+
+.visual-card.is-visible .map-line {
+  animation: map-line-draw 1000ms var(--motion-ease) 350ms backwards;
+}
+
+.visual-card.is-visible .map-point {
+  animation: map-pop 450ms var(--motion-ease) backwards;
+}
+
+.visual-card.is-visible .point-one {
+  animation-delay: 350ms;
+}
+
+.visual-card.is-visible .point-two {
+  animation-delay: 750ms;
+}
+
+.visual-card.is-visible .point-three {
+  animation-delay: 1150ms;
+}
+
+.visual-card.is-visible .map-label {
+  animation: map-fade 450ms ease-out backwards;
+}
+
+.visual-card.is-visible .map-label-one {
+  animation-delay: 450ms;
+}
+
+.visual-card.is-visible .map-label-two {
+  animation-delay: 850ms;
+}
+
+.visual-card.is-visible .map-label-three {
+  animation-delay: 1250ms;
+}
+
+.visual-card.is-visible .nearby-card {
+  animation: card-slide-up 550ms var(--motion-ease) 900ms backwards;
+}
+
+
+/* ---------- Micro-interactions ---------- */
+
+.service-icon,
+.service-arrow {
+  transition: transform 0.3s var(--motion-ease);
+}
+
+.get-started:active,
+.final-button:active,
+.footer-cta-button:active,
+.search-button:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .service-card:hover .service-icon {
+    transform: scale(1.06);
+  }
+
+  .service-card:hover .service-arrow {
+    transform: translateX(4px);
+  }
+}
+
+
+/* ---------- Reduced motion: no animation, everything visible ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-background,
+  .hero h1,
+  .hero-subtitle,
+  .search-container,
+  .landing-page [data-reveal],
+  .landing-page [data-reveal].is-visible,
+  .visual-card .map-line,
+  .visual-card .map-point,
+  .visual-card .map-label,
+  .visual-card .nearby-card {
+    animation: none !important;
+  }
+
+  .landing-page[data-motion='ready'] [data-reveal]:not(.is-visible) {
+    opacity: 1 !important;
+  }
+
+  .service-card:hover .service-icon,
+  .service-card:hover .service-arrow {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   SIGNED-IN TRAVELER TOUCHES (home page)
+========================================================= */
+
+.navbar-view-tag {
+  display: flex;
+  margin-right: 14px;
+}
+
+.navbar-view-tag .view-tag {
+  font-size: 10px;
+  padding: 4px 9px;
+}
+
+.hero-greeting {
+  margin: 0 0 10px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.search-container input {
+  font-size: 11px;
+}
+
+.search-container input::-webkit-search-cancel-button {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  .navbar-view-tag {
+    display: none;
+  }
+}
+
+.footer-bottom-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.footer-staff-link {
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-staff-link:hover {
+  opacity: 1;
+  color: #ffffff;
+}

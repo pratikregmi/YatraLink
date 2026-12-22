@@ -26,12 +26,16 @@ import {
   type SignupPayload,
 } from './api/auth'
 
+export type SignupResult =
+  | { status: 'verification_sent'; profile: UserResponse }
+  | { status: 'signed_in'; profile: UserResponse }
+
 type AuthContextValue = {
   user: UserResponse | null
   isAuthenticated: boolean
   loading: boolean
   login: (payload: LoginPayload) => Promise<UserResponse>
-  signup: (payload: SignupPayload) => Promise<UserResponse>
+  signup: (payload: SignupPayload) => Promise<SignupResult>
   logout: () => Promise<void>
   refreshCurrentUser: () => Promise<UserResponse | null>
 }
@@ -123,14 +127,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signup = useCallback(
-    async (payload: SignupPayload) => {
-      await signupRequest(payload)
+    async (payload: SignupPayload): Promise<SignupResult> => {
+      const created = await signupRequest(payload)
+      // New accounts must confirm their email before they can log in. Only when the
+      // server reports the address as already verified (verification switched off)
+      // do we sign the user straight in.
+      if (!created.email_verified_at) {
+        return { status: 'verification_sent', profile: created }
+      }
       const profile = await login({
         email: payload.email,
         password: payload.password,
         role: payload.role,
       })
-      return profile
+      return { status: 'signed_in', profile }
     },
     [login],
   )

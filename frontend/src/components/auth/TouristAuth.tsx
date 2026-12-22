@@ -1,4 +1,6 @@
-import { type ChangeEvent, type FormEvent } from 'react'
+import { type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+
+import { passwordRules } from './passwordRules'
 
 export type AuthMode = 'signup' | 'login'
 
@@ -23,6 +25,8 @@ type TouristAuthProps = {
   passwordVisible: boolean
   onPasswordVisibilityChange: () => void
   error: string
+  /** Rendered in place of the plain error, e.g. the "verify your email" notice. */
+  notice?: ReactNode
   loading: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }
@@ -38,9 +42,11 @@ export function TouristAuth({
   passwordVisible,
   onPasswordVisibilityChange,
   error,
+  notice,
   loading,
   onSubmit,
 }: TouristAuthProps) {
+  const passwordsMatch = form.password_confirmation.length > 0 && form.password === form.password_confirmation
   const roleLabel = selectedRole === 'guide' ? 'Local Guide' : 'Tourist'
   const roleIcon = selectedRole === 'guide' ? '🧭' : '🌍'
 
@@ -63,11 +69,25 @@ export function TouristAuth({
         <p id="auth-modal-description" className="auth-subtitle">
           {mode === 'signup'
             ? selectedRole === 'guide'
-              ? 'Create your account and connect with travelers.'
-              : 'Create your account to discover trusted local services.'
-            : `Log in to your ${roleLabel.toLowerCase()} account.`}
+              ? 'Create your account first. You’ll describe your services, languages and areas next.'
+              : 'Create your account to discover local services.'
+            : `Log in to your ${roleLabel.toLowerCase()} account with your email and password.`}
         </p>
       </div>
+
+      {mode === 'signup' && (
+        <ol className="auth-steps" aria-label="What happens next">
+          {(selectedRole === 'guide'
+            ? ['Create account', 'Confirm email', 'Build your profile', 'Team review']
+            : ['Create account', 'Confirm email', 'Explore Nepal']
+          ).map((step, index) => (
+            <li key={step} className={index === 0 ? 'auth-step auth-step--current' : 'auth-step'}>
+              <span aria-hidden="true">{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="auth-toggle" role="group" aria-label="Authentication mode">
         <button
@@ -138,7 +158,7 @@ export function TouristAuth({
               required
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={[
-                mode === 'signup' ? 'auth-password-hint' : '',
+                mode === 'signup' ? 'auth-password-rules' : '',
                 fieldErrors.password ? 'auth-password-error' : '',
               ].filter(Boolean).join(' ') || undefined}
             />
@@ -157,9 +177,18 @@ export function TouristAuth({
 
         {mode === 'signup' && (
           <>
-            <p id="auth-password-hint" className="auth-password-hint">
-              Use 8+ characters, one uppercase letter, one number, and one symbol.
-            </p>
+            <ul id="auth-password-rules" className="auth-password-rules" aria-label="Password requirements">
+              {passwordRules.map((rule) => {
+                const met = rule.test(form.password)
+                return (
+                  <li key={rule.key} className={met ? 'auth-password-rule auth-password-rule--met' : 'auth-password-rule'}>
+                    <span className="auth-password-rule-mark" aria-hidden="true">{met ? '✓' : ''}</span>
+                    {rule.label}
+                    <span className="auth-visually-hidden">{met ? ' (done)' : ' (missing)'}</span>
+                  </li>
+                )
+              })}
+            </ul>
             <label className="auth-field">
               <span>Confirm password</span>
               <input
@@ -174,30 +203,10 @@ export function TouristAuth({
                 aria-invalid={Boolean(fieldErrors.password_confirmation)}
                 aria-describedby={fieldErrors.password_confirmation ? 'auth-password-confirmation-error' : undefined}
               />
-              {fieldErrors.password_confirmation && <span id="auth-password-confirmation-error" className="auth-field-error">{fieldErrors.password_confirmation}</span>}
+              {fieldErrors.password_confirmation
+                ? <span id="auth-password-confirmation-error" className="auth-field-error">{fieldErrors.password_confirmation}</span>
+                : passwordsMatch && <span className="auth-field-success">✓ Passwords match</span>}
             </label>
-            {selectedRole === 'guide' && (
-              <label className="auth-field">
-                <span>What service will you offer?</span>
-                <select
-                  id="auth-service-category"
-                  name="service_category"
-                  value={form.service_category}
-                  onChange={onChange}
-                  required
-                  aria-invalid={Boolean(fieldErrors.service_category)}
-                  aria-describedby={fieldErrors.service_category ? 'auth-service-category-error' : undefined}
-                >
-                  <option value="">Choose a service</option>
-                  <option value="guide">Local guide</option>
-                  <option value="sherpa">Sherpa</option>
-                  <option value="trekking_guide">Trekking guide</option>
-                  <option value="porter">Porter</option>
-                  <option value="driver">Driver</option>
-                </select>
-                {fieldErrors.service_category && <span id="auth-service-category-error" className="auth-field-error">{fieldErrors.service_category}</span>}
-              </label>
-            )}
             <label className="auth-consent-field">
               <input
                 id="auth-consent"
@@ -215,7 +224,7 @@ export function TouristAuth({
           </>
         )}
 
-        {error && <p className="auth-form-error" role="alert" aria-live="assertive">{error}</p>}
+        {notice ?? (error && <p className="auth-form-error" role="alert" aria-live="assertive">{error}</p>)}
 
         <button type="submit" className="auth-submit-button" disabled={loading} aria-busy={loading}>
           {loading && <span className="auth-spinner" aria-hidden="true" />}

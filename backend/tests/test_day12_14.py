@@ -17,7 +17,7 @@ class FakeMailer:
     def __init__(self) -> None:
         self.messages: list[dict[str, str]] = []
 
-    def send(self, *, recipient: str, subject: str, body: str) -> None:
+    def send(self, *, recipient: str, subject: str, body: str, html: str | None = None) -> None:
         self.messages.append({'recipient': recipient, 'subject': subject, 'body': body})
 
 
@@ -112,7 +112,7 @@ def test_email_verification_and_password_reset_are_one_use_and_revoke_sessions()
         service = AuthService(db, mailer=mailer)
         email_token = service.issue_email_verification(user)
         service.verify_email(email_token)
-        with pytest.raises(ApplicationError, match='Invalid or expired'):
+        with pytest.raises(ApplicationError, match='already verified'):
             service.verify_email(email_token)
 
         session = service.issue_session(user)

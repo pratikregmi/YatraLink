@@ -12,18 +12,25 @@ import {
 import { useAuth } from '../../lib/auth'
 import {
   getApiErrorMessage,
+  getApiErrorStatus,
   type ProviderCategory,
   type UserResponse,
 } from '../../lib/api'
 import './AuthModal.css'
+import './AuthVerification.css'
+import { CheckEmailPanel } from './CheckEmailPanel'
 import { RoleSelection } from './RoleSelection'
+import { isStrongPassword } from './passwordRules'
 import { TouristAuth, type AuthMode } from './TouristAuth'
+import { useResendVerification } from './useResendVerification'
 
 type AuthModalProps = {
   isOpen: boolean
   navigate: (path: string) => void
   initialRole?: 'tourist' | 'guide'
   initialMode?: AuthMode
+  /** Pre-fills the email field, e.g. after confirming an email address. */
+  initialEmail?: string
   onClose: () => void
   onAuthenticated: (user: UserResponse) => void
   onLogout: () => void
@@ -64,11 +71,40 @@ function isProviderCategory(value: string): value is ProviderCategory {
   return ['guide', 'sherpa', 'trekking_guide', 'porter', 'driver'].includes(value)
 }
 
+function VerifyEmailNotice({ email }: { email: string }) {
+  const { resend, label, message, state, disabled } = useResendVerification()
+
+  return (
+    <div className="auth-verify-notice" role="alert">
+      <strong>Please confirm your email first.</strong>
+      <p>
+        We sent a verification link to {email || 'your email'} when you signed up. Open it to activate your
+        account, then log in here.
+      </p>
+      <button
+        type="button"
+        className="auth-text-button"
+        onClick={() => void resend(email)}
+        disabled={disabled || !email.trim()}
+        aria-busy={state === 'sending'}
+      >
+        {label}
+      </button>
+      {message && (
+        <p className={state === 'error' ? 'auth-inline-message auth-inline-message--error' : 'auth-inline-message'}>
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function AuthModal({
   isOpen,
   navigate,
   initialRole,
   initialMode,
+  initialEmail,
   onClose,
   onAuthenticated,
   onLogout,
@@ -77,13 +113,15 @@ export function AuthModal({
   const { login, signup } = useAuth()
   const [mode, setMode] = useState<AuthMode>(initialMode ?? 'signup')
   const [selectedRole, setSelectedRole] = useState<'tourist' | 'guide'>(initialRole ?? 'tourist')
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => ({ ...initialForm, email: initialEmail ?? '' }))
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [successProfile, setSuccessProfile] = useState<UserResponse | null>(null)
-  const [screen, setScreen] = useState<'roles' | 'form'>(() => initialRole ? 'form' : 'roles')
+  const [screen, setScreen] = useState<'roles' | 'form' | 'check-email'>(() => initialRole ? 'form' : 'roles')
+  const [pendingEmail, setPendingEmail] = useState('')
+  const [needsVerification, setNeedsVerification] = useState(false)
   const [shouldRender, setShouldRender] = useState(isOpen)
   const [visible, setVisible] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -110,8 +148,8 @@ export function AuthModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setMode('signup')
-      setSelectedRole('tourist')
+      setMode(initialMode ?? 'signup')
+      setSelectedRole(initialRole ?? 'tourist')
       setScreen(initialRole ? 'form' : 'roles')
       setForm(initialForm)
       setFieldErrors({})
@@ -119,8 +157,10 @@ export function AuthModal({
       setLoading(false)
       setPasswordVisible(false)
       setSuccessProfile(null)
+      setPendingEmail('')
+      setNeedsVerification(false)
     }
-  }, [initialRole, isOpen])
+  }, [initialMode, initialRole, isOpen])
 
   useLayoutEffect(() => {
     if (!isOpen || !shouldRender) {
@@ -173,7 +213,10 @@ export function AuthModal({
     const firstRole = dialogRef.current?.querySelector<HTMLElement>(
       '.auth-role-card:not(:disabled)',
     )
-    ;(firstInput ?? firstRole ?? closeButtonRef.current)?.focus()
+    const primaryAction = dialogRef.current?.querySelector<HTMLElement>(
+      '.auth-check-email .auth-submit-button',
+    )
+    ;(firstInput ?? firstRole ?? primaryAction ?? closeButtonRef.current)?.focus()
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
@@ -207,6 +250,9 @@ export function AuthModal({
       delete next[name]
       return next
     })
+    if (name === 'email') {
+      setNeedsVerification(false)
+    }
   }
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -218,10 +264,8 @@ export function AuthModal({
         nextErrors.full_name = 'Enter your full name.'
       }
 
-      const allowedSymbols = '!@#$%^&*()_+-=[]{}|;:,.<>?~'
-      const hasAllowedSymbol = [...form.password].some((character) => allowedSymbols.includes(character))
-      if (form.password.length < 8 || !/[A-Z]/.test(form.password) || !/\d/.test(form.password) || !hasAllowedSymbol) {
-        nextErrors.password = 'Use 8+ characters with an uppercase letter, a number, and a symbol.'
+      if (!isStrongPassword(form.password)) {
+        nextErrors.password = 'Your password needs every item in the checklist below.'
       }
 
       if (!form.password_confirmation) {
@@ -232,10 +276,6 @@ export function AuthModal({
 
       if (!form.consent_given) {
         nextErrors.consent_given = 'Please accept the terms to create an account.'
-      }
-
-      if (selectedRole === 'guide' && !form.service_category) {
-        nextErrors.service_category = 'Choose a service category.'
       }
     }
 
@@ -254,13 +294,14 @@ export function AuthModal({
 
     setLoading(true)
     setError('')
+    setNeedsVerification(false)
     try {
       const selectedRoleValue = selectedRole === 'guide' ? 'LOCAL_GUIDE' : 'TOURIST'
 
       if (mode === 'signup') {
-        const profile = await signup({
+        const result = await signup({
           full_name: form.full_name,
-          email: form.email,
+          email: form.email.trim(),
           password: form.password,
           password_confirmation: form.password_confirmation,
           role: selectedRoleValue,
@@ -269,18 +310,30 @@ export function AuthModal({
             ? form.service_category || undefined
             : undefined,
         })
-        setSuccessProfile(profile)
+        if (result.status === 'verification_sent') {
+          setPendingEmail(result.profile.email)
+          setForm(initialForm)
+          setPasswordVisible(false)
+          setScreen('check-email')
+          return
+        }
+        setSuccessProfile(result.profile)
         return
       }
 
       const profile = await login({
-        email: form.email,
+        email: form.email.trim(),
         password: form.password,
         role: selectedRoleValue,
       })
       onAuthenticated(profile)
     } catch (submissionError) {
-      setError(getApiErrorMessage(submissionError, 'Unable to complete authentication.'))
+      const message = getApiErrorMessage(submissionError, 'Unable to complete authentication.')
+      if (mode === 'login' && getApiErrorStatus(submissionError) === 403 && /verification required/i.test(message)) {
+        setNeedsVerification(true)
+      } else {
+        setError(message)
+      }
     } finally {
       setLoading(false)
     }
@@ -288,22 +341,39 @@ export function AuthModal({
 
   const handleRoleSelect = (role: 'tourist' | 'guide') => {
     setSelectedRole(role)
-    setMode('signup')
     setScreen('form')
-    setForm(initialForm)
+    setForm((current) => ({ ...initialForm, email: current.email }))
     setError('')
     setFieldErrors({})
-    navigate(`/${role}/signup`)
+    setNeedsVerification(false)
+    navigate(`/${role}/${mode}`)
   }
 
   const handleBackToRoles = () => {
     setScreen('roles')
-    setMode('signup')
     setSelectedRole('tourist')
     setForm(initialForm)
     setFieldErrors({})
     setError('')
+    setNeedsVerification(false)
     navigate('/')
+  }
+
+  const goToLoginAfterSignup = () => {
+    setMode('login')
+    setScreen('form')
+    setForm({ ...initialForm, email: pendingEmail })
+    setFieldErrors({})
+    setError('')
+    navigate(`/${selectedRole}/login`)
+  }
+
+  const useDifferentEmail = () => {
+    setMode('signup')
+    setScreen('form')
+    setForm(initialForm)
+    setPendingEmail('')
+    navigate(`/${selectedRole}/signup`)
   }
 
   if (!shouldRender) {
@@ -339,8 +409,21 @@ export function AuthModal({
 
         {!user && screen === 'roles' ? (
           <RoleSelection
+            mode={mode}
+            onModeChange={(nextMode) => {
+              setMode(nextMode)
+              setError('')
+              setNeedsVerification(false)
+            }}
             onSelectTourist={() => handleRoleSelect('tourist')}
             onSelectGuide={() => handleRoleSelect('guide')}
+          />
+        ) : !user && screen === 'check-email' ? (
+          <CheckEmailPanel
+            email={pendingEmail}
+            role={selectedRole}
+            onLogin={goToLoginAfterSignup}
+            onUseDifferentEmail={useDifferentEmail}
           />
         ) : successProfile ? (
           <div className="auth-success" role="status">
@@ -375,6 +458,7 @@ export function AuthModal({
               setMode(nextMode)
               setError('')
               setFieldErrors({})
+              setNeedsVerification(false)
               navigate(`/${selectedRole}/${nextMode}`)
             }}
             onBack={handleBackToRoles}
@@ -384,6 +468,7 @@ export function AuthModal({
             passwordVisible={passwordVisible}
             onPasswordVisibilityChange={() => setPasswordVisible((current) => !current)}
             error={error}
+            notice={needsVerification ? <VerifyEmailNotice email={form.email} /> : undefined}
             loading={loading}
             onSubmit={handleAuthSubmit}
           />

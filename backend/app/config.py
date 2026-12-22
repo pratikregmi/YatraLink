@@ -80,6 +80,11 @@ class Settings(BaseSettings):
     smtp_use_starttls: bool = Field(default=True, validation_alias='SMTP_USE_STARTTLS')
     smtp_use_ssl: bool = Field(default=False, validation_alias='SMTP_USE_SSL')
     smtp_timeout_seconds: int = Field(default=15, validation_alias='SMTP_TIMEOUT_SECONDS')
+    # Blog uploads (photos and videos) are written here and served at /api/media.
+    # Keep it outside the source tree in production and back it up with the database.
+    media_root: str = Field(default='./uploads', validation_alias='MEDIA_ROOT')
+    max_image_upload_mb: int = Field(default=8, validation_alias='MAX_IMAGE_UPLOAD_MB')
+    max_video_upload_mb: int = Field(default=50, validation_alias='MAX_VIDEO_UPLOAD_MB')
 
     @property
     def public_frontend_url(self) -> str:

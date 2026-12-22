@@ -1,10 +1,10 @@
+import type { AccountKind } from './accountKinds'
 import type { AuthMode } from './TouristAuth'
 
 type RoleSelectionProps = {
   mode: AuthMode
   onModeChange: (mode: AuthMode) => void
-  onSelectTourist: () => void
-  onSelectGuide: () => void
+  onSelect: (kind: AccountKind) => void
 }
 
 type RoleOption = {
@@ -14,7 +14,7 @@ type RoleOption = {
   description: string
 }
 
-const availableRoles: (RoleOption & { key: 'tourist' | 'guide' })[] = [
+const availableRoles: (RoleOption & { key: AccountKind })[] = [
   {
     key: 'tourist',
     icon: '🌍',
@@ -26,6 +26,12 @@ const availableRoles: (RoleOption & { key: 'tourist' | 'guide' })[] = [
     icon: '🧭',
     title: 'Local Guide',
     description: 'Share local knowledge and help travelers plan their route.',
+  },
+  {
+    key: 'storyteller',
+    icon: '✍️',
+    title: 'Storyteller',
+    description: 'Write travel stories and share your photos and videos from Nepal.',
   },
 ]
 
@@ -50,9 +56,8 @@ const comingSoonRoles: RoleOption[] = [
   },
 ]
 
-export function RoleSelection({ mode, onModeChange, onSelectTourist, onSelectGuide }: RoleSelectionProps) {
+export function RoleSelection({ mode, onModeChange, onSelect }: RoleSelectionProps) {
   const isLogin = mode === 'login'
-  const handlers = { tourist: onSelectTourist, guide: onSelectGuide }
 
   return (
     <div className="auth-role-screen">
@@ -74,7 +79,7 @@ export function RoleSelection({ mode, onModeChange, onSelectTourist, onSelectGui
             key={role.key}
             type="button"
             className="auth-role-card auth-role-card--tourist"
-            onClick={handlers[role.key]}
+            onClick={() => onSelect(role.key)}
           >
             <div className="auth-role-header">
               <span className="auth-role-icon">{role.icon}</span>

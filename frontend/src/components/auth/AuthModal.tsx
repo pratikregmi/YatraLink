@@ -21,13 +21,14 @@ import './AuthVerification.css'
 import { CheckEmailPanel } from './CheckEmailPanel'
 import { RoleSelection } from './RoleSelection'
 import { isStrongPassword } from './passwordRules'
+import { ACCOUNT_KIND_ROLES, type AccountKind } from './accountKinds'
 import { TouristAuth, type AuthMode } from './TouristAuth'
 import { useResendVerification } from './useResendVerification'
 
 type AuthModalProps = {
   isOpen: boolean
   navigate: (path: string) => void
-  initialRole?: 'tourist' | 'guide'
+  initialRole?: AccountKind
   initialMode?: AuthMode
   /** Pre-fills the email field, e.g. after confirming an email address. */
   initialEmail?: string
@@ -112,7 +113,7 @@ export function AuthModal({
 }: AuthModalProps) {
   const { login, signup } = useAuth()
   const [mode, setMode] = useState<AuthMode>(initialMode ?? 'signup')
-  const [selectedRole, setSelectedRole] = useState<'tourist' | 'guide'>(initialRole ?? 'tourist')
+  const [selectedRole, setSelectedRole] = useState<AccountKind>(initialRole ?? 'tourist')
   const [form, setForm] = useState(() => ({ ...initialForm, email: initialEmail ?? '' }))
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({})
   const [error, setError] = useState('')
@@ -296,7 +297,7 @@ export function AuthModal({
     setError('')
     setNeedsVerification(false)
     try {
-      const selectedRoleValue = selectedRole === 'guide' ? 'LOCAL_GUIDE' : 'TOURIST'
+      const selectedRoleValue = ACCOUNT_KIND_ROLES[selectedRole]
 
       if (mode === 'signup') {
         const result = await signup({
@@ -339,7 +340,7 @@ export function AuthModal({
     }
   }
 
-  const handleRoleSelect = (role: 'tourist' | 'guide') => {
+  const handleRoleSelect = (role: AccountKind) => {
     setSelectedRole(role)
     setScreen('form')
     setForm((current) => ({ ...initialForm, email: current.email }))
@@ -415,8 +416,7 @@ export function AuthModal({
               setError('')
               setNeedsVerification(false)
             }}
-            onSelectTourist={() => handleRoleSelect('tourist')}
-            onSelectGuide={() => handleRoleSelect('guide')}
+            onSelect={handleRoleSelect}
           />
         ) : !user && screen === 'check-email' ? (
           <CheckEmailPanel

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { getDestination, listGuides, listLanguages, type DestinationDetail, type Guide, type Place } from './api'
+import { StoriesStrip } from '../blogs/StoriesStrip'
 import { GuideCard } from './GuideCard'
 import { CATEGORY_LABELS, destinationTone } from './labels'
 import { DestinationMap } from './map/DestinationMap'
@@ -224,6 +225,13 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
               <small>General guidance only. Check current conditions, permits and entry fees before you travel.</small>
             </aside>
           </section>
+
+          <StoriesStrip
+            navigate={navigate}
+            destination={destination.slug}
+            title={`Stories from ${destination.name}`}
+            subtitle="Place guides and traveler stories, with photos."
+          />
 
           <section className="guides-section" id="guides">
             <div className="guides-heading">

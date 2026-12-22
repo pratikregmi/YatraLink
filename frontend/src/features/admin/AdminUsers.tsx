@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { formatDay } from '../explore/labels'
 import { listAdminUsers, setUserActive, type AdminUser } from './api'
 
-const ROLE_LABELS: Record<string, string> = { TOURIST: 'Tourist', LOCAL_GUIDE: 'Local guide', PROVIDER: 'Provider', ADMIN: 'Admin' }
+const ROLE_LABELS: Record<string, string> = { TOURIST: 'Tourist', LOCAL_GUIDE: 'Local guide', PROVIDER: 'Provider', ADMIN: 'Admin', BLOGGER: 'Storyteller' }
 
 export function AdminUsers() {
   const { user: me } = useAuth()

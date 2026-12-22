@@ -1,12 +1,41 @@
 import { type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 
+import type { AccountKind } from './accountKinds'
 import { passwordRules } from './passwordRules'
 
 export type AuthMode = 'signup' | 'login'
 
+
+const ACCOUNT_COPY: Record<
+  AccountKind,
+  { label: string; icon: string; signupTitle: string; signupText: string; steps: string[] }
+> = {
+  tourist: {
+    label: 'Tourist',
+    icon: '🌍',
+    signupTitle: 'Plan your Nepal journey',
+    signupText: 'Create your account to discover local services.',
+    steps: ['Create account', 'Confirm email', 'Explore Nepal'],
+  },
+  guide: {
+    label: 'Local Guide',
+    icon: '🧭',
+    signupTitle: 'Share your local expertise',
+    signupText: 'Create your account first. You’ll describe your services, languages and areas next.',
+    steps: ['Create account', 'Confirm email', 'Build your profile', 'Team review'],
+  },
+  storyteller: {
+    label: 'Storyteller',
+    icon: '✍️',
+    signupTitle: 'Share your Nepal stories',
+    signupText: 'Write about your trips and share photos and videos. An admin approves new storytellers before they publish.',
+    steps: ['Create account', 'Confirm email', 'Admin approval', 'Publish stories'],
+  },
+}
+
 type TouristAuthProps = {
   mode: AuthMode
-  selectedRole: 'tourist' | 'guide'
+  selectedRole: AccountKind
   onModeChange: (mode: AuthMode) => void
   onBack: () => void
   form: {
@@ -47,8 +76,9 @@ export function TouristAuth({
   onSubmit,
 }: TouristAuthProps) {
   const passwordsMatch = form.password_confirmation.length > 0 && form.password === form.password_confirmation
-  const roleLabel = selectedRole === 'guide' ? 'Local Guide' : 'Tourist'
-  const roleIcon = selectedRole === 'guide' ? '🧭' : '🌍'
+  const copy = ACCOUNT_COPY[selectedRole]
+  const roleLabel = copy.label
+  const roleIcon = copy.icon
 
   return (
     <div className="auth-form-screen">
@@ -60,27 +90,18 @@ export function TouristAuth({
           </button>
         </div>
         <h2 id="auth-modal-title" className="auth-heading">
-          {mode === 'signup'
-            ? selectedRole === 'guide'
-              ? 'Share your local expertise'
-              : 'Plan your Nepal journey'
-            : 'Welcome back'}
+          {mode === 'signup' ? copy.signupTitle : 'Welcome back'}
         </h2>
         <p id="auth-modal-description" className="auth-subtitle">
           {mode === 'signup'
-            ? selectedRole === 'guide'
-              ? 'Create your account first. You’ll describe your services, languages and areas next.'
-              : 'Create your account to discover local services.'
+            ? copy.signupText
             : `Log in to your ${roleLabel.toLowerCase()} account with your email and password.`}
         </p>
       </div>
 
       {mode === 'signup' && (
         <ol className="auth-steps" aria-label="What happens next">
-          {(selectedRole === 'guide'
-            ? ['Create account', 'Confirm email', 'Build your profile', 'Team review']
-            : ['Create account', 'Confirm email', 'Explore Nepal']
-          ).map((step, index) => (
+          {copy.steps.map((step, index) => (
             <li key={step} className={index === 0 ? 'auth-step auth-step--current' : 'auth-step'}>
               <span aria-hidden="true">{index + 1}</span>
               {step}
@@ -234,7 +255,7 @@ export function TouristAuth({
                 ? 'Creating your account...'
                 : 'Logging in...'
               : mode === 'signup'
-                ? `Create ${selectedRole === 'guide' ? 'Local Guide' : 'Tourist'} Account`
+                ? `Create ${roleLabel} Account`
                 : 'Log in'}
           </span>
           {!loading && <span className="auth-submit-arrow" aria-hidden="true">→</span>}

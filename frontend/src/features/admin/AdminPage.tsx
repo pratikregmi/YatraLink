@@ -5,7 +5,8 @@ import { Logo } from '../../components/brand/Logo'
 import { useAuth } from '../../lib/auth'
 import { TouristShell } from '../explore/TouristShell'
 import '../guide/guide.css'
-import { getOverview, type AdminOverview } from './api'
+import { getBlogSummary, getOverview, type AdminOverview, type BlogAdminSummary } from './api'
+import { AdminBlogs } from './AdminBlogs'
 import { AdminProviders } from './AdminProviders'
 import { AdminReviews } from './AdminReviews'
 import { AdminUsers } from './AdminUsers'
@@ -14,7 +15,7 @@ type AdminPageProps = {
   navigate: (path: string) => void
 }
 
-type Tab = 'guides' | 'users' | 'reviews'
+type Tab = 'guides' | 'users' | 'reviews' | 'stories'
 
 function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
   const { user, login, logout } = useAuth()
@@ -119,11 +120,13 @@ function count(record: Record<string, number>, key: string) {
 export function AdminPage({ navigate }: AdminPageProps) {
   const { user, loading } = useAuth()
   const [overview, setOverview] = useState<AdminOverview | null>(null)
+  const [blogSummary, setBlogSummary] = useState<BlogAdminSummary | null>(null)
   const [tab, setTab] = useState<Tab>('guides')
   const isAdmin = user?.role === 'ADMIN'
 
   const refresh = useCallback(() => {
     getOverview().then(setOverview).catch(() => undefined)
+    getBlogSummary().then(setBlogSummary).catch(() => undefined)
   }, [])
 
   useEffect(() => {
@@ -141,6 +144,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
   }
 
   const pendingGuides = overview ? count(overview.providers_by_status, 'pending') : 0
+  const pendingStorytellers = blogSummary ? count(blogSummary.bloggers_by_status, 'pending') : 0
 
   return (
     <TouristShell navigate={navigate} onRequireLogin={() => undefined} active="admin">
@@ -148,7 +152,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
         <div>
           <span className="explore-eyebrow">Admin console</span>
           <h1>YatraLink operations</h1>
-          <p>Review guides and their checks, manage accounts and moderate reviews.</p>
+          <p>Review guides and storytellers, manage accounts and moderate reviews and stories.</p>
         </div>
       </section>
 
@@ -186,6 +190,18 @@ export function AdminPage({ navigate }: AdminPageProps) {
             <strong>{overview.unverified_emails}</strong>
             <span>emails not confirmed</span>
           </div>
+          {blogSummary && (
+            <>
+              <div>
+                <strong>{pendingStorytellers}</strong>
+                <span>storytellers waiting for approval</span>
+              </div>
+              <div>
+                <strong>{blogSummary.published_posts}</strong>
+                <span>public stories ({blogSummary.hidden_posts} hidden)</span>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -195,6 +211,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
             ['guides', `Guides${pendingGuides ? ` (${pendingGuides} waiting)` : ''}`],
             ['users', 'Accounts'],
             ['reviews', 'Reviews'],
+            ['stories', `Stories${pendingStorytellers ? ` (${pendingStorytellers} waiting)` : ''}`],
           ] as Array<[Tab, string]>
         ).map(([value, label]) => (
           <button type="button" key={value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>
@@ -206,6 +223,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
       {tab === 'guides' && <AdminProviders onChanged={refresh} />}
       {tab === 'users' && <AdminUsers />}
       {tab === 'reviews' && <AdminReviews onChanged={refresh} />}
+      {tab === 'stories' && <AdminBlogs navigate={navigate} onChanged={refresh} />}
     </TouristShell>
   )
 }

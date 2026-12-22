@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { Logo } from '../brand/Logo'
 import './site-header.css'
 
-export type HeaderSection = 'home' | 'explore' | 'trips' | 'guide' | 'admin' | 'none'
+export type HeaderSection = 'home' | 'explore' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'none'
 
 type SiteHeaderProps = {
   navigate: (path: string) => void
@@ -26,14 +26,16 @@ export function SiteHeader({ navigate, active = 'none', onGetStarted, placement 
   const items: NavItem[] = [
     { label: 'Home', section: 'home', path: '/' },
     { label: 'Explore Nepal', section: 'explore', path: '/explore' },
-    { label: 'Destinations', anchor: 'destinations' },
+    { label: 'Stories', section: 'blogs', path: '/blogs' },
     ...(role === 'TOURIST'
       ? [{ label: 'My trips', section: 'trips' as const, path: '/trips' }]
       : role === 'LOCAL_GUIDE' || role === 'PROVIDER'
         ? [{ label: 'Dashboard', section: 'guide' as const, path: '/guide' }]
         : role === 'ADMIN'
           ? [{ label: 'Admin', section: 'admin' as const, path: '/admin' }]
-          : [{ label: 'Services', anchor: 'services' }]),
+          : role === 'BLOGGER'
+            ? [{ label: 'My stories', section: 'blogger' as const, path: '/blogger' }]
+            : [{ label: 'Destinations', anchor: 'destinations' }]),
     { label: 'About', anchor: 'about' },
   ]
 

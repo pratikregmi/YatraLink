@@ -54,3 +54,8 @@ export function placePhoto(slug: string): Photo | undefined {
 export function allPhotos(): Photo[] {
   return Object.values(PHOTOS).sort((a, b) => a.caption.localeCompare(b.caption))
 }
+
+/** A bundled photo by its key (the file name without .jpg). */
+export function photoByKey(key: string): Photo | undefined {
+  return PHOTOS[key]
+}

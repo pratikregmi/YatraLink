@@ -12,6 +12,7 @@ class UserRole(str, Enum):
     LOCAL_GUIDE = 'LOCAL_GUIDE'
     PROVIDER = 'PROVIDER'
     ADMIN = 'ADMIN'
+    BLOGGER = 'BLOGGER'
 
 
 class ProviderCategory(str, Enum):
@@ -48,6 +49,37 @@ class VerificationStatus(str, Enum):
     PENDING = 'pending'
     APPROVED = 'approved'
     REJECTED = 'rejected'
+
+
+class BloggerStatus(str, Enum):
+    PENDING = 'pending'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+    SUSPENDED = 'suspended'
+
+
+class BlogPostKind(str, Enum):
+    STORY = 'story'  # written by an approved blogger
+    GUIDE = 'guide'  # a YatraLink must-visit place guide
+
+
+class BlogPostStatus(str, Enum):
+    DRAFT = 'draft'
+    PUBLISHED = 'published'
+
+
+class BlogMediaKind(str, Enum):
+    IMAGE = 'image'
+    VIDEO = 'video'
+
+
+def _value_enum(enum_class: type[Enum]) -> SqlEnum:
+    return SqlEnum(
+        enum_class,
+        native_enum=False,
+        length=20,
+        values_callable=lambda items: [item.value for item in items],
+    )
 
 
 class HealthCheck(Base):
@@ -133,6 +165,13 @@ class User(Base):
 
     refresh_tokens = relationship('RefreshToken', back_populates='user', cascade='all, delete-orphan')
     provider_profile = relationship('Provider', back_populates='user', uselist=False, cascade='all, delete-orphan')
+    blogger_profile = relationship(
+        'BloggerProfile',
+        back_populates='user',
+        uselist=False,
+        cascade='all, delete-orphan',
+        foreign_keys='BloggerProfile.user_id',
+    )
     created_users = relationship('User', back_populates='created_by', foreign_keys=[created_by_user_id])
     created_by = relationship('User', back_populates='created_users', remote_side=[id], foreign_keys=[created_by_user_id])
 
@@ -356,3 +395,104 @@ class Review(Base):
     booking = relationship('Booking')
     tourist = relationship('User', foreign_keys=[tourist_id])
     provider = relationship('Provider')
+
+
+class BloggerProfile(Base):
+    """A storyteller account. Only approved bloggers can publish or upload."""
+
+    __tablename__ = 'blogger_profiles'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    status = Column(_value_enum(BloggerStatus), nullable=False, default=BloggerStatus.PENDING, index=True)
+    bio = Column(Text, nullable=True)
+    home_base = Column(String(120), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    reviewed_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    user = relationship('User', back_populates='blogger_profile', foreign_keys=[user_id])
+
+    @property
+    def full_name(self) -> str:
+        return self.user.full_name if self.user is not None else ''
+
+
+class BlogPost(Base):
+    __tablename__ = 'blog_posts'
+
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String(160), nullable=False, unique=True, index=True)
+    kind = Column(_value_enum(BlogPostKind), nullable=False, default=BlogPostKind.STORY, index=True)
+    title = Column(String(160), nullable=False)
+    excerpt = Column(String(320), nullable=False, default='')
+    body = Column(Text, nullable=False, default='')
+    destination_slug = Column(String(80), nullable=True, index=True)
+    place_slug = Column(String(80), nullable=True)
+    # Null for YatraLink guides; set for blogger stories.
+    author_user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=True, index=True)
+    status = Column(_value_enum(BlogPostStatus), nullable=False, default=BlogPostStatus.DRAFT, index=True)
+    is_hidden = Column(Boolean, nullable=False, default=False)
+    # Sample content created for local testing; the UI labels it as such.
+    is_sample = Column(Boolean, nullable=False, default=False)
+    # Bundled, credited photos (frontend asset keys), comma-separated, cover first.
+    photo_assets = Column(String(500), nullable=False, default='')
+    published_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    author = relationship('User')
+    media = relationship(
+        'BlogMedia',
+        back_populates='post',
+        order_by='(BlogMedia.position, BlogMedia.id)',
+    )
+
+    @property
+    def author_name(self) -> str | None:
+        return self.author.full_name if self.author is not None else None
+
+    @property
+    def asset_keys(self) -> list[str]:
+        return [key for key in (self.photo_assets or '').split(',') if key]
+
+
+class BlogMedia(Base):
+    """A photo or video uploaded by a blogger. Files live under MEDIA_ROOT."""
+
+    __tablename__ = 'blog_media'
+
+    id = Column(Integer, primary_key=True, index=True)
+    owner_user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    post_id = Column(Integer, ForeignKey('blog_posts.id', ondelete='SET NULL'), nullable=True, index=True)
+    kind = Column(_value_enum(BlogMediaKind), nullable=False)
+    storage_name = Column(String(80), nullable=False, unique=True)
+    content_type = Column(String(60), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    caption = Column(String(200), nullable=True)
+    position = Column(Integer, nullable=False, default=0)
+    is_cover = Column(Boolean, nullable=False, default=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    post = relationship('BlogPost', back_populates='media')

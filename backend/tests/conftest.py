@@ -15,6 +15,9 @@ os.environ['DATABASE_URL'] = f'sqlite:///{Path(_TEST_DB_DIR.name) / "test.db"}'
 os.environ['MAIL_BACKEND'] = 'memory'
 os.environ['EMAIL_VERIFICATION_REQUIRED'] = 'false'
 os.environ['FRONTEND_URL'] = 'http://frontend.local'
+# Blog uploads go to a throwaway folder, never the development uploads folder.
+_TEST_MEDIA_DIR = tempfile.TemporaryDirectory(prefix='yatraone-test-media-')
+os.environ['MEDIA_ROOT'] = _TEST_MEDIA_DIR.name
 
 from app import models  # noqa: E402,F401
 from app.database import Base, engine  # noqa: E402
@@ -26,3 +29,4 @@ def create_test_tables() -> Iterator[None]:
     yield
     engine.dispose()
     _TEST_DB_DIR.cleanup()
+    _TEST_MEDIA_DIR.cleanup()

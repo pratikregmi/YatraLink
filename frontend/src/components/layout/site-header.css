@@ -109,6 +109,11 @@
   --account-soft: #e4f5ee;
 }
 
+.account-menu--storyteller {
+  --account-accent: #b4541a;
+  --account-soft: #fdf0e6;
+}
+
 .account-menu--admin {
   --account-accent: #5b3fa8;
   --account-soft: #efeafb;

@@ -5,6 +5,12 @@ import { Logo } from './components/brand/Logo'
 import { SiteHeader } from './components/layout/SiteHeader'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AdminPage } from './features/admin/AdminPage'
+import { BlogAuthorPage } from './features/blogs/BlogAuthorPage'
+import { BlogEditor } from './features/blogs/BlogEditor'
+import { BloggerDashboard } from './features/blogs/BloggerDashboard'
+import { BlogPostPage } from './features/blogs/BlogPostPage'
+import { BlogsPage } from './features/blogs/BlogsPage'
+import { StoriesStrip } from './features/blogs/StoriesStrip'
 import { CreditsPage } from './features/explore/CreditsPage'
 import { DestinationPage } from './features/explore/DestinationPage'
 import { ExplorePage } from './features/explore/ExplorePage'
@@ -65,8 +71,8 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits']
-const NON_LANDING_PREFIXES = ['/explore/', '/guides/']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/']
 
 function isLandingPath(pathname: string) {
   return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
@@ -86,18 +92,21 @@ function landingPathFor(profile: UserResponse) {
     return takeReturnPath() ?? '/'
   }
   window.sessionStorage.removeItem(RETURN_TO_KEY)
-  return profile.role === 'ADMIN' ? '/admin' : '/guide'
+  if (profile.role === 'ADMIN') return '/admin'
+  if (profile.role === 'BLOGGER') return '/blogger'
+  return '/guide'
 }
 
 function homeFor(user: UserResponse | null) {
   if (!user) return null
   if (user.role === 'ADMIN') return { path: '/admin', label: 'Admin' }
   if (user.role === 'TOURIST') return { path: '/account', label: 'My Account' }
+  if (user.role === 'BLOGGER') return { path: '/blogger', label: 'My stories' }
   return { path: '/guide', label: 'Dashboard' }
 }
 
 // Paths that open the sign-up / log-in modal on top of the landing page.
-const AUTH_PATH_PATTERN = /^\/(?:(?:tourist|guide)\/(?:signup|login)|login|signup)$/
+const AUTH_PATH_PATTERN = /^\/(?:(?:tourist|guide|storyteller)\/(?:signup|login)|login|signup)$/
 
 function isAuthPath(pathname: string) {
   return AUTH_PATH_PATTERN.test(pathname)
@@ -110,7 +119,7 @@ function App() {
   const landingRef = useRef<HTMLDivElement | null>(null)
   const [path, setPath] = useState(window.location.pathname)
   const [heroQuery, setHeroQuery] = useState('')
-  const roleAuthRoute = path.match(/^\/(tourist|guide)\/(signup|login)$/)
+  const roleAuthRoute = path.match(/^\/(tourist|guide|storyteller)\/(signup|login)$/)
   const authMode = roleAuthRoute?.[2] ?? (path === '/login' ? 'login' : path === '/signup' ? 'signup' : undefined)
   const prefilledEmail = new URLSearchParams(window.location.search).get('email') ?? undefined
 
@@ -195,6 +204,9 @@ function App() {
 
   const exploreRoute = path.match(/^\/explore\/([a-z0-9-]+)\/?$/)
   const guideRoute = path.match(/^\/guides\/(\d+)\/?$/)
+  const blogAuthorRoute = path.match(/^\/blogs\/authors\/(\d+)\/?$/)
+  const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
+  const blogEditRoute = path.match(/^\/blogger\/posts\/(\d+)\/?$/)
 
   if (path === '/account') {
     if (loading) {
@@ -294,6 +306,35 @@ function App() {
     return loading ? null : <GuideDashboard navigate={navigate} onRequireLogin={() => navigate('/guide/login')} />
   }
 
+  if (path === '/blogs') {
+    return <BlogsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (blogAuthorRoute) {
+    return (
+      <BlogAuthorPage key={blogAuthorRoute[1]} userId={Number(blogAuthorRoute[1])} navigate={navigate} onRequireLogin={requireTravelerLogin} />
+    )
+  }
+
+  if (blogPostRoute) {
+    return <BlogPostPage key={blogPostRoute[1]} slug={blogPostRoute[1]} navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/blogger') {
+    return loading ? null : <BloggerDashboard navigate={navigate} onRequireLogin={() => navigate('/storyteller/login')} />
+  }
+
+  if (path === '/blogger/new' || blogEditRoute) {
+    return loading ? null : (
+      <BlogEditor
+        key={blogEditRoute?.[1] ?? 'new'}
+        postId={blogEditRoute ? Number(blogEditRoute[1]) : null}
+        navigate={navigate}
+        onRequireLogin={() => navigate('/storyteller/login')}
+      />
+    )
+  }
+
   if (path === '/trips') {
     return loading ? null : <TripsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
@@ -386,6 +427,13 @@ function App() {
         </section>
 
         <PopularDestinations navigate={navigate} />
+
+        <StoriesStrip
+          navigate={navigate}
+          className="stories-strip--home"
+          title="Must-visit places, and stories from the trail"
+          subtitle="Guides to Nepal’s best-loved places, plus photos and stories shared by travelers."
+        />
 
         <section className="services-section" id="services">
           <div className="section-heading">
@@ -656,7 +704,7 @@ function App() {
         isOpen={authOpen}
         navigate={navigate}
         initialRole={
-          roleAuthRoute ? (roleAuthRoute[1] === 'guide' ? 'guide' : 'tourist') : undefined
+          roleAuthRoute ? (roleAuthRoute[1] as 'tourist' | 'guide' | 'storyteller') : undefined
         }
         initialMode={authMode === 'login' ? 'login' : authMode === 'signup' ? 'signup' : undefined}
         initialEmail={prefilledEmail}

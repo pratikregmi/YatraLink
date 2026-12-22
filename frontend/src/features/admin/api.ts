@@ -90,3 +90,68 @@ export async function listAdminReviews() {
 export async function setReviewHidden(id: number, hidden: boolean) {
   return (await apiClient.patch(`/admin/reviews/${id}/${hidden ? 'hide' : 'show'}`)).data
 }
+
+// ---------- blogs ----------
+
+export type BloggerStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+
+export type AdminBlogger = {
+  user_id: number
+  full_name: string
+  email: string
+  email_verified: boolean
+  is_active: boolean
+  is_sample: boolean
+  status: BloggerStatus
+  bio: string | null
+  home_base: string | null
+  created_at: string
+  reviewed_at: string | null
+  published_count: number
+  draft_count: number
+}
+
+export type AdminBlogPost = {
+  id: number
+  slug: string
+  kind: 'story' | 'guide'
+  title: string
+  excerpt: string
+  destination_name: string | null
+  place_name: string | null
+  author: { id: number; full_name: string } | null
+  author_email: string | null
+  author_status: BloggerStatus | null
+  has_video: boolean
+  photo_count: number
+  is_sample: boolean
+  is_hidden: boolean
+  published_at: string | null
+}
+
+export type BlogAdminSummary = {
+  bloggers_by_status: Record<string, number>
+  published_posts: number
+  hidden_posts: number
+  guide_posts: number
+}
+
+export async function getBlogSummary() {
+  return (await apiClient.get('/admin/blogs/summary')).data as BlogAdminSummary
+}
+
+export async function listAdminBloggers(status?: BloggerStatus) {
+  return (await apiClient.get('/admin/blogs/bloggers', { params: status ? { status } : undefined })).data as AdminBlogger[]
+}
+
+export async function reviewBlogger(userId: number, status: BloggerStatus) {
+  return (await apiClient.patch(`/admin/blogs/bloggers/${userId}`, { status })).data as AdminBlogger
+}
+
+export async function listAdminBlogPosts() {
+  return (await apiClient.get('/admin/blogs/posts')).data as AdminBlogPost[]
+}
+
+export async function setBlogPostHidden(postId: number, hidden: boolean) {
+  return (await apiClient.patch(`/admin/blogs/posts/${postId}/visibility`, { hidden })).data as AdminBlogPost
+}

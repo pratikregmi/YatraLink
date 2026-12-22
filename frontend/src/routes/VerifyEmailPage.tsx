@@ -106,7 +106,7 @@ export function VerifyEmailPage({ navigate }: VerifyEmailPageProps) {
       navigate('/login')
       return
     }
-    const role = result.role === 'LOCAL_GUIDE' ? 'guide' : 'tourist'
+    const role = result.role === 'LOCAL_GUIDE' ? 'guide' : result.role === 'BLOGGER' ? 'storyteller' : 'tourist'
     navigate(`/${role}/login?email=${encodeURIComponent(result.email)}`)
   }
 
@@ -138,10 +138,16 @@ export function VerifyEmailPage({ navigate }: VerifyEmailPageProps) {
               <strong>{state.result.email}</strong> is confirmed.{' '}
               {state.result.role === 'LOCAL_GUIDE'
                 ? 'Log in to complete your guide profile. Profiles are reviewed before travelers can see them.'
-                : 'Log in to start discovering local guides and services across Nepal.'}
+                : state.result.role === 'BLOGGER'
+                  ? 'Log in to your storyteller account. You can publish once an admin approves you.'
+                  : 'Log in to start discovering local guides and services across Nepal.'}
             </p>
             <button type="button" className="verify-primary-button" onClick={() => goToLogin(state.result)}>
-              {state.result.role === 'LOCAL_GUIDE' ? 'Log in as Local Guide' : 'Log in to YatraLink'}
+              {state.result.role === 'LOCAL_GUIDE'
+                ? 'Log in as Local Guide'
+                : state.result.role === 'BLOGGER'
+                  ? 'Log in as Storyteller'
+                  : 'Log in to YatraLink'}
               <span aria-hidden="true">→</span>
             </button>
           </>

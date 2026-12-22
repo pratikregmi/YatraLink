@@ -210,6 +210,11 @@ def signup_guide(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
     return create_user_for_role(payload=payload, db=db, role=UserRole.LOCAL_GUIDE)
 
 
+@router.post('/blogger/signup', response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def signup_blogger(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
+    return create_user_for_role(payload=payload, db=db, role=UserRole.BLOGGER)
+
+
 def login_user_by_role(
     payload: LoginRequest,
     db: Session,
@@ -233,6 +238,11 @@ def login_tourist(payload: LoginRequest, response: Response, db: Session = Depen
 @router.post('/guide/login', response_model=TokenResponse)
 def login_guide(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
     return login_user_by_role(payload=payload, db=db, role=UserRole.LOCAL_GUIDE, response=response)
+
+
+@router.post('/blogger/login', response_model=TokenResponse)
+def login_blogger(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
+    return login_user_by_role(payload=payload, db=db, role=UserRole.BLOGGER, response=response)
 
 
 @router.post('/admin/login', response_model=TokenResponse)

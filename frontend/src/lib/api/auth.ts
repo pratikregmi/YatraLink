@@ -5,7 +5,7 @@ import {
   type UserResponse,
 } from '../api'
 
-export type AuthRole = 'TOURIST' | 'LOCAL_GUIDE'
+export type AuthRole = 'TOURIST' | 'LOCAL_GUIDE' | 'BLOGGER'
 
 export type SignupPayload = {
   full_name: string

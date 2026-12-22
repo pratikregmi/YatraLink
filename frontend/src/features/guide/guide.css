@@ -613,3 +613,37 @@
     display: none;
   }
 }
+
+/* ---------- admin: stories ---------- */
+
+.admin-subtabs {
+  display: inline-flex;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef3f7;
+}
+
+.admin-subtabs button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #50677c;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.admin-subtabs button.is-active {
+  background: #fff;
+  color: #063c68;
+  box-shadow: 0 1px 3px rgba(6, 60, 104, 0.12);
+}
+
+.admin-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}

@@ -87,25 +87,6 @@
   gap: 8px;
 }
 
-.tourist-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 16px;
-  border: 1px solid var(--border, #e4ebf0);
-  border-radius: 10px;
-  background: #fff;
-  color: #063c68;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.tourist-secondary:hover {
-  border-color: rgba(8, 119, 199, 0.4);
-  color: var(--blue, #0877c7);
-}
-
 .destination-map-actions a.tourist-primary {
   text-decoration: none;
 }

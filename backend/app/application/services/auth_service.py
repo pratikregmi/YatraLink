@@ -17,7 +17,17 @@ from app.infrastructure.repositories.token_repository import TokenRepository
 from app.infrastructure.repositories.user_repository import UserRepository
 from app.infrastructure.security.jwt_service import create_access_token, create_refresh_token, decode_refresh_token
 from app.infrastructure.security.password_hasher import hash_password, verify_password
-from app.models import EmailVerificationToken, PasswordResetToken, Provider, ProviderCategory, RefreshToken, User, UserRole
+from app.models import (
+    BloggerProfile,
+    BloggerStatus,
+    EmailVerificationToken,
+    PasswordResetToken,
+    Provider,
+    ProviderCategory,
+    RefreshToken,
+    User,
+    UserRole,
+)
 
 
 logger = logging.getLogger('yatraone.auth')
@@ -27,6 +37,7 @@ ROLE_LABELS = {
     UserRole.LOCAL_GUIDE: 'local guide',
     UserRole.PROVIDER: 'provider',
     UserRole.ADMIN: 'administrator',
+    UserRole.BLOGGER: 'storyteller',
 }
 
 
@@ -102,6 +113,10 @@ class AuthService:
                     years_experience=0,
                 ),
             )
+        if role == UserRole.BLOGGER:
+            # Storytellers start pending: they can sign in, but an admin must approve
+            # them before they can upload or publish.
+            self.db.add(BloggerProfile(user_id=user.id, status=BloggerStatus.PENDING))
         if commit:
             self.db.commit()
             self.db.refresh(user)

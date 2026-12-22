@@ -10,10 +10,18 @@ const ROLE_LABELS: Record<string, string> = {
   LOCAL_GUIDE: 'Local guide',
   PROVIDER: 'Local guide',
   ADMIN: 'Admin',
+  BLOGGER: 'Storyteller',
 }
 
 function linksFor(role: string): MenuLink[] {
   if (role === 'ADMIN') return [{ label: 'Admin dashboard', path: '/admin' }]
+  if (role === 'BLOGGER') {
+    return [
+      { label: 'My stories', path: '/blogger' },
+      { label: 'Write a story', path: '/blogger/new' },
+      { label: 'Read all stories', path: '/blogs' },
+    ]
+  }
   if (role === 'LOCAL_GUIDE' || role === 'PROVIDER') {
     return [
       { label: 'Guide dashboard', path: '/guide' },
@@ -79,7 +87,14 @@ export function AccountMenu({ user, navigate }: AccountMenuProps) {
   }
 
   const firstName = user.full_name.trim().split(/\s+/)[0] || 'Account'
-  const roleClass = user.role === 'ADMIN' ? ' account-menu--admin' : user.role === 'TOURIST' ? '' : ' account-menu--guide'
+  const roleClass =
+    user.role === 'ADMIN'
+      ? ' account-menu--admin'
+      : user.role === 'BLOGGER'
+        ? ' account-menu--storyteller'
+        : user.role === 'TOURIST'
+          ? ''
+          : ' account-menu--guide'
 
   return (
     <div className={`account-menu${roleClass}`} ref={rootRef}>

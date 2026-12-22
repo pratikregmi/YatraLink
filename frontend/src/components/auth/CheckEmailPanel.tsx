@@ -1,8 +1,9 @@
+import type { AccountKind } from './accountKinds'
 import { useResendVerification } from './useResendVerification'
 
 type CheckEmailPanelProps = {
   email: string
-  role: 'tourist' | 'guide'
+  role: AccountKind
   onLogin: () => void
   onUseDifferentEmail: () => void
 }
@@ -18,11 +19,16 @@ const steps = {
     'Click “Confirm email and continue”',
     'Log in and complete your guide profile',
   ],
+  storyteller: [
+    'Open the email from YatraLink',
+    'Click the confirmation link',
+    'Log in. You can write once an admin approves your account',
+  ],
 }
 
 export function CheckEmailPanel({ email, role, onLogin, onUseDifferentEmail }: CheckEmailPanelProps) {
   const { resend, label, message, state, disabled } = useResendVerification({ startInCooldown: true })
-  const roleLabel = role === 'guide' ? 'local guide' : 'tourist'
+  const roleLabel = { tourist: 'tourist', guide: 'local guide', storyteller: 'storyteller' }[role]
 
   return (
     <div className="auth-check-email" role="status" aria-live="polite">

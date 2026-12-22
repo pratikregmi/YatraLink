@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
-export type UserRole = 'TOURIST' | 'LOCAL_GUIDE' | 'PROVIDER' | 'ADMIN'
+export type UserRole = 'TOURIST' | 'LOCAL_GUIDE' | 'PROVIDER' | 'ADMIN' | 'BLOGGER'
 
 export type UserResponse = {
   id: number
@@ -139,7 +139,7 @@ export function getApiErrorStatus(error: unknown): number | null {
 
 function isUnauthenticatedAuthEndpoint(url: string | undefined) {
   const path = url?.split(/[?#]/, 1)[0] ?? ''
-  return /\/auth\/(?:refresh|logout|login|signup|verify-email(?:\/resend)?|(?:tourist|guide)\/(?:login|signup))\/?$/.test(path)
+  return /\/auth\/(?:refresh|logout|login|signup|verify-email(?:\/resend)?|(?:tourist|guide|blogger)\/(?:login|signup)|admin\/login)\/?$/.test(path)
 }
 
 function addCsrfHeader(config: InternalAxiosRequestConfig) {
@@ -278,12 +278,12 @@ export async function signupTourist(payload: {
   email: string
   password: string
   password_confirmation: string
-  role?: 'TOURIST' | 'LOCAL_GUIDE'
+  role?: 'TOURIST' | 'LOCAL_GUIDE' | 'BLOGGER'
   consent_given: boolean
   service_category?: ProviderCategory
 }) {
   const role = payload.role ?? 'TOURIST'
-  const endpoint = role === 'LOCAL_GUIDE' ? '/auth/guide/signup' : '/auth/tourist/signup'
+  const endpoint = SIGNUP_ENDPOINTS[role]
   const response = await apiClient.post(endpoint, {
     full_name: payload.full_name,
     email: payload.email,
@@ -295,10 +295,17 @@ export async function signupTourist(payload: {
   return response.data as UserResponse
 }
 
+const SIGNUP_ENDPOINTS = {
+  TOURIST: '/auth/tourist/signup',
+  LOCAL_GUIDE: '/auth/guide/signup',
+  BLOGGER: '/auth/blogger/signup',
+} as const
+
 const LOGIN_ENDPOINTS = {
   TOURIST: '/auth/tourist/login',
   LOCAL_GUIDE: '/auth/guide/login',
   ADMIN: '/auth/admin/login',
+  BLOGGER: '/auth/blogger/login',
 } as const
 
 export async function loginTourist(payload: {
@@ -338,7 +345,7 @@ export async function signupUser(payload: {
   email: string
   password: string
   password_confirmation?: string
-  role?: 'TOURIST' | 'LOCAL_GUIDE'
+  role?: 'TOURIST' | 'LOCAL_GUIDE' | 'BLOGGER'
   consent_given: boolean
   service_category?: ProviderCategory
 }) {
@@ -356,7 +363,7 @@ export async function signupUser(payload: {
 export async function loginUser(payload: {
   email: string
   password: string
-  role?: 'TOURIST' | 'LOCAL_GUIDE' | 'ADMIN'
+  role?: 'TOURIST' | 'LOCAL_GUIDE' | 'ADMIN' | 'BLOGGER'
 }) {
   return loginTourist(payload)
 }

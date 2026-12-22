@@ -27,6 +27,19 @@ _ROLE_COPY = {
         ),
         'button': 'Confirm email and continue',
     },
+    UserRole.BLOGGER: {
+        'subject': 'Confirm your email to start sharing your Nepal stories',
+        'headline': 'Confirm your email, storyteller',
+        'intro': (
+            'Thanks for signing up to share your travel stories on YatraLink. '
+            'Confirm your email address to activate your storyteller account.'
+        ),
+        'next': (
+            'After confirming, log in. An admin reviews new storytellers, and once approved '
+            'you can publish stories with photos and videos.'
+        ),
+        'button': 'Confirm my email',
+    },
 }
 
 _DEFAULT_COPY = {

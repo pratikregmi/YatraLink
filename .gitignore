@@ -65,3 +65,6 @@ coverage/
 
 # Personal local command cheat sheet
 cmd
+
+# Blog photo and video uploads (runtime data, never committed)
+backend/uploads/

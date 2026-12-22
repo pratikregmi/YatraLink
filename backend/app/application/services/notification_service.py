@@ -9,7 +9,7 @@ from datetime import timedelta
 from app.config import get_settings
 from app.infrastructure.mail.mailer import MailDeliveryError, Mailer, get_mailer
 from app.infrastructure.mail.templates import notification_email
-from app.models import Booking, BookingStatus, Provider, ProviderStatus
+from app.models import BloggerProfile, BloggerStatus, Booking, BookingStatus, Provider, ProviderStatus
 
 logger = logging.getLogger(__name__)
 
@@ -128,5 +128,36 @@ class NotificationService:
                 paragraphs=paragraphs,
                 button_label='Open your dashboard',
                 link=self._link('/guide'),
+            ),
+        )
+
+    def blogger_reviewed(self, profile: BloggerProfile) -> None:
+        writer = profile.user
+        copy = {
+            BloggerStatus.APPROVED: (
+                'You can now publish stories',
+                ['Your storyteller account has been approved. Share your photos, videos and travel stories from Nepal.'],
+            ),
+            BloggerStatus.REJECTED: (
+                'Your storyteller account was not approved',
+                ['Your account was not approved for publishing. Contact YatraLink support if you think this is a mistake.'],
+            ),
+            BloggerStatus.SUSPENDED: (
+                'Your stories are paused',
+                ['Your stories are currently hidden and publishing is paused. Contact YatraLink support for details.'],
+            ),
+        }
+        if writer is None or profile.status not in copy:
+            return
+        headline, paragraphs = copy[profile.status]
+        self._send(
+            recipient=writer.email,
+            content=notification_email(
+                full_name=writer.full_name,
+                subject=f'{headline} · YatraLink',
+                headline=headline,
+                paragraphs=paragraphs,
+                button_label='Open your stories',
+                link=self._link('/blogger'),
             ),
         )

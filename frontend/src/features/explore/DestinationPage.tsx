@@ -127,7 +127,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
       <nav className="explore-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => navigate('/explore')}>Explore Nepal</button>
         <span aria-hidden="true">/</span>
-        <span>{destination?.name ?? '…'}</span>
+        <span>{destination?.name ?? (error || notFound ? 'Not available' : '…')}</span>
       </nav>
 
       {error && <p className="explore-error" role="alert">{error}</p>}

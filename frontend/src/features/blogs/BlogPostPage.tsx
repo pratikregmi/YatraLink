@@ -75,7 +75,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
       <nav className="explore-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => go('/blogs')}>Stories</button>
         <span aria-hidden="true">/</span>
-        <span>{post?.title ?? '…'}</span>
+        <span>{post?.title ?? (error || notFound ? 'Not available' : '…')}</span>
       </nav>
 
       {error && <p className="explore-error" role="alert">{error}</p>}

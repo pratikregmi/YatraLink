@@ -46,7 +46,7 @@ export function BlogAuthorPage({ userId, navigate, onRequireLogin }: BlogAuthorP
       <nav className="explore-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => go('/blogs')}>Stories</button>
         <span aria-hidden="true">/</span>
-        <span>{author?.full_name ?? '…'}</span>
+        <span>{author?.full_name ?? (error || notFound ? 'Not available' : '…')}</span>
       </nav>
 
       {notFound && (

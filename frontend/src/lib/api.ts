@@ -109,6 +109,12 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
       : 'Can’t reach the YatraLink server. Make sure the backend is running, then try again.'
   }
 
+  // 502/503/504 come from the proxy in front of the API (Vite in development, the
+  // web server in production) when the backend is down or restarting.
+  if ([502, 503, 504].includes(error.response.status)) {
+    return 'Can’t reach the YatraLink server right now. Please try again in a moment.'
+  }
+
   if (error.response.status >= 500) {
     return 'Something went wrong on our side. Please try again in a moment.'
   }

@@ -13,6 +13,7 @@ import { useUserLocation } from './map/useUserLocation'
 import { PhotoCreditLine } from './PhotoCredit'
 import { destinationPhoto, placePhoto } from './photos'
 import { TouristShell } from './TouristShell'
+import { RideDialog } from '../rides/RideDialog'
 
 type DestinationPageProps = {
   slug: string
@@ -36,6 +37,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
   const [guides, setGuides] = useState<Guide[] | null>(null)
   const [guideError, setGuideError] = useState('')
   const [focusPlace, setFocusPlace] = useState(readHashPlace)
+  const [ridePlace, setRidePlace] = useState<string | null | undefined>(undefined)
   const [mapPlaceSlug, setMapPlaceSlug] = useState<string | null>(() => readHashPlace() || null)
   const { state: userLocation, request: requestUserLocation } = useUserLocation()
 
@@ -155,6 +157,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
             onSelect={(place) => showOnMap(place)}
             userLocation={userLocation}
             onLocate={requestUserLocation}
+            onRide={(place) => setRidePlace(place?.slug ?? null)}
           />
 
           <section className="destination-layout">
@@ -187,6 +190,9 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                       >
                         Directions ↗
                       </a>
+                      <button type="button" className="tourist-link-button ride-trigger" onClick={() => setRidePlace(place.slug)}>
+                        🏍️ Get a ride
+                      </button>
                       {distanceFrom(userLocation, place.location) !== null && (
                         <span className="place-distance">
                           ≈ {formatDistance(distanceFrom(userLocation, place.location)!)} away
@@ -300,6 +306,15 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
             )}
           </section>
         </>
+      )}
+      {destination && ridePlace !== undefined && (
+        <RideDialog
+          destinationSlug={destination.slug}
+          placeSlug={ridePlace}
+          destination={destination}
+          knownPosition={userLocation.status === 'ready' ? userLocation.position : null}
+          onClose={() => setRidePlace(undefined)}
+        />
       )}
     </TouristShell>
   )

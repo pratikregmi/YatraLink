@@ -8,6 +8,7 @@ type DestinationMapProps = {
   onSelect: (place: Place | null) => void
   userLocation: UserLocationState
   onLocate: () => void
+  onRide: (place: Place | null) => void
 }
 
 function precisionNote(location: MapLocation | null | undefined, isPlace: boolean) {
@@ -18,7 +19,7 @@ function precisionNote(location: MapLocation | null | undefined, isPlace: boolea
     : 'Showing the area. Pick a place below to see its exact pin.'
 }
 
-export function DestinationMap({ destination, selected, onSelect, userLocation, onLocate }: DestinationMapProps) {
+export function DestinationMap({ destination, selected, onSelect, userLocation, onLocate, onRide }: DestinationMapProps) {
   const target = selected ?? destination
   const targetLocation = selected ? (selected.location ?? null) : destination.location
   const fallback = destination.location
@@ -86,6 +87,9 @@ export function DestinationMap({ destination, selected, onSelect, userLocation, 
           <a className="tourist-secondary" href={openInMapsUrl(linkTarget)} target="_blank" rel="noopener noreferrer">
             Open in Google Maps ↗
           </a>
+          <button type="button" className="tourist-secondary ride-trigger" onClick={() => onRide(selected)}>
+            <span aria-hidden="true">🏍️</span> Get a ride
+          </button>
         </div>
 
         <div className="destination-map-places" role="list" aria-label={`Places in ${destination.name}`}>

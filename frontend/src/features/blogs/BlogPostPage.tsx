@@ -6,6 +6,7 @@ import { TouristShell } from '../explore/TouristShell'
 import { getBlogPost, listBlogPosts, type BlogPostDetail, type BlogPostSummary } from './api'
 import { BlogBody } from './BlogBody'
 import { summaryRepeatsBody } from './body'
+import { RideDialog } from '../rides/RideDialog'
 import { BlogCard, KindBadge } from './BlogCard'
 import { bundledPhotos, coverFor, initials, storyDate } from './media'
 import { ShareStoryButton } from './BlogsPage'
@@ -22,6 +23,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
   const [related, setRelated] = useState<BlogPostSummary[]>([])
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
+  const [rideOpen, setRideOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -180,6 +182,9 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
                   >
                     Explore {post.destination_name}
                   </button>
+                  <button type="button" className="tourist-secondary ride-trigger blog-ride-button" onClick={() => setRideOpen(true)}>
+                    <span aria-hidden="true">🏍️</span> Get a ride there
+                  </button>
                 </div>
               )}
 
@@ -202,6 +207,9 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
             </section>
           )}
         </article>
+      )}
+      {rideOpen && post?.destination_slug && (
+        <RideDialog destinationSlug={post.destination_slug} placeSlug={post.place_slug} onClose={() => setRideOpen(false)} />
       )}
     </TouristShell>
   )

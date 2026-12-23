@@ -1,13 +1,27 @@
 """Loading YatraLink guides and local sample storytellers into the database."""
 
+import secrets
+import shutil
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.features.blogs.guides_content import GUIDES
+from app.features.blogs.media_storage import media_root
 from app.infrastructure.security.password_hasher import hash_password
-from app.models import BloggerProfile, BloggerStatus, BlogPost, BlogPostKind, BlogPostStatus, User, UserRole
+from app.models import (
+    BloggerProfile,
+    BloggerStatus,
+    BlogMedia,
+    BlogMediaKind,
+    BlogPost,
+    BlogPostKind,
+    BlogPostStatus,
+    User,
+    UserRole,
+)
 
 
 def sync_guides(db: Session) -> tuple[int, int]:
@@ -151,3 +165,54 @@ def seed_sample_bloggers(db: Session) -> list[str]:
         created.append(sample['email'])
     db.commit()
     return created
+
+
+# A 10-second clip panning across three bundled photos, so the sample Bhaktapur story
+# shows how a video looks. It credits the photographers, as their licences require.
+SAMPLE_VIDEO = Path(__file__).parent / 'sample_media' / 'bhaktapur-walk.mp4'
+SAMPLE_VIDEO_OWNER = 'asha.storyteller@example.com'
+SAMPLE_VIDEO_CAPTION = (
+    'Sample clip made from photos by Bikram Pratap Singh (CC BY-SA 3.0), '
+    'Cheryl Marland (CC BY 2.0) and Thomas Fuhrmann (CC BY-SA 3.0)'
+)
+
+
+def attach_sample_video(db: Session) -> bool:
+    """Adds the sample clip to Asha's sample story once. Returns True when it was added."""
+    if get_settings().environment.lower() != 'development':
+        raise RuntimeError('Sample media can only be added when APP_ENV=development.')
+    post = (
+        db.query(BlogPost)
+        .join(User, BlogPost.author_user_id == User.id)
+        .filter(User.email == SAMPLE_VIDEO_OWNER, BlogPost.is_sample.is_(True))
+        .order_by(BlogPost.id)
+        .first()
+    )
+    if post is None or not SAMPLE_VIDEO.is_file():
+        return False
+    if any(item.kind == BlogMediaKind.VIDEO for item in post.media):
+        return False
+
+    storage_name = f'{secrets.token_hex(16)}.mp4'
+    target = media_root() / storage_name
+    shutil.copyfile(SAMPLE_VIDEO, target)
+    try:
+        db.add(
+            BlogMedia(
+                owner_user_id=post.author_user_id,
+                post_id=post.id,
+                kind=BlogMediaKind.VIDEO,
+                storage_name=storage_name,
+                content_type='video/mp4',
+                size_bytes=target.stat().st_size,
+                caption=SAMPLE_VIDEO_CAPTION,
+                position=len(post.media),
+                is_cover=False,
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        target.unlink(missing_ok=True)
+        raise
+    return True

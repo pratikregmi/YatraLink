@@ -1319,3 +1319,9 @@
     animation: none;
   }
 }
+
+.blog-ride-button {
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+}

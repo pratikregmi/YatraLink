@@ -1,0 +1,325 @@
+.ride-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500; /* above the site header (100-120), below the sign-in modal (2000) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 24, 40, 0.55);
+  backdrop-filter: blur(3px);
+  animation: ride-fade 0.18s ease;
+}
+
+.ride-dialog {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #fff;
+  color: #0f2a40;
+  box-shadow: 0 24px 60px rgba(4, 24, 40, 0.35);
+  animation: ride-rise 0.22s ease;
+}
+
+.ride-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid #e4ebf0;
+  background: #fff;
+}
+
+.ride-dialog-head h2 {
+  margin: 2px 0 0;
+  color: #063c68;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.ride-dialog-head p {
+  margin: 2px 0 0;
+  color: #5b7184;
+  font-size: 14px;
+}
+
+.ride-eyebrow,
+.ride-label {
+  color: #0877c7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ride-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e4ebf0;
+  border-radius: 50%;
+  background: #fff;
+  color: #35506a;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ride-close:hover {
+  background: #f2f7fb;
+}
+
+.ride-body {
+  display: grid;
+  gap: 18px;
+  padding: 20px 24px 24px;
+}
+
+.ride-field {
+  display: grid;
+  gap: 8px;
+}
+
+.ride-field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6e1ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f2a40;
+  font: inherit;
+  font-size: 15px;
+}
+
+.ride-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ride-chip {
+  padding: 8px 14px;
+  border: 1px solid #d6e1ea;
+  border-radius: 999px;
+  background: #fff;
+  color: #35506a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ride-chip:hover {
+  border-color: rgba(8, 119, 199, 0.45);
+}
+
+.ride-chip--on {
+  border-color: #0877c7;
+  background: #eaf4fb;
+  color: #063c68;
+}
+
+.ride-hint {
+  margin: 0;
+  color: #5b7184;
+  font-size: 13px;
+}
+
+.ride-route {
+  margin: 0;
+  color: #35506a;
+  font-size: 15px;
+}
+
+.ride-route strong {
+  color: #063c68;
+  font-size: 18px;
+}
+
+.ride-route span {
+  color: #5b7184;
+  font-size: 13px;
+}
+
+.ride-fares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ride-fare {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4ebf0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f8fbfd 0%, #fff 100%);
+}
+
+.ride-fare-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ride-fare-top h3 {
+  margin: 0;
+  color: #063c68;
+  font-size: 16px;
+}
+
+.ride-fare-top small {
+  color: #5b7184;
+  font-size: 12px;
+}
+
+.ride-fare-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eaf4fb;
+  font-size: 22px;
+}
+
+.ride-fare-amount {
+  margin: 0;
+  color: #063c68;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ride-fare-amount span {
+  color: #5b7184;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ride-note {
+  padding: 14px 16px;
+  border: 1px solid #f0dcb4;
+  border-radius: 12px;
+  background: #fff8ec;
+}
+
+.ride-note--info {
+  border-color: #cfe3f3;
+  background: #f2f8fd;
+}
+
+.ride-note strong {
+  color: #063c68;
+}
+
+.ride-note p {
+  margin: 4px 0 0;
+  color: #35506a;
+  font-size: 14px;
+}
+
+.ride-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: #35506a;
+  font-size: 14px;
+}
+
+.ride-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ride-actions .tourist-secondary {
+  cursor: pointer;
+}
+
+.ride-sources {
+  border-top: 1px solid #e4ebf0;
+  padding-top: 12px;
+  color: #5b7184;
+  font-size: 13px;
+}
+
+.ride-sources summary {
+  color: #0877c7;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ride-sources ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+}
+
+.ride-sources a {
+  color: #0877c7;
+}
+
+.ride-error {
+  margin: 20px 24px;
+  color: #b42318;
+}
+
+.ride-loading {
+  height: 220px;
+  margin: 20px 24px 24px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #f2f6f9 0%, #e8eef3 50%, #f2f6f9 100%);
+  background-size: 200% 100%;
+  animation: ride-shimmer 1.2s linear infinite;
+}
+
+/* Small "Get a ride" trigger used on place cards and story pages. */
+.ride-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+@keyframes ride-fade {
+  from { opacity: 0; }
+}
+
+@keyframes ride-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes ride-shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (max-width: 560px) {
+  .ride-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .ride-dialog {
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .ride-fares {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ride-backdrop,
+  .ride-dialog,
+  .ride-loading {
+    animation: none;
+  }
+}

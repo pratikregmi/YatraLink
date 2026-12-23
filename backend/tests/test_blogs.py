@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.database import SessionLocal
 from app.features.blogs.guides_content import GUIDES
 from app.features.blogs.media_storage import parse_range, sniff
-from app.features.blogs.seeding import seed_sample_bloggers, sync_guides
+from app.features.blogs.seeding import attach_sample_video, seed_sample_bloggers, sync_guides
 from app.infrastructure.mail.mailer import MemoryMailer
 from app.main import app
 from app.models import BlogMediaKind, User
@@ -261,6 +261,8 @@ def test_sample_bloggers_are_labelled_and_development_only(monkeypatch) -> None:
         created = seed_sample_bloggers(db)
         assert len(created) == 4
         assert seed_sample_bloggers(db) == []
+        assert attach_sample_video(db) is True
+        assert attach_sample_video(db) is False  # only once
         users = db.query(User).filter(User.email.in_(created)).all()
         assert all(user.email.endswith('@example.com') for user in users)
         monkeypatch.setattr(get_settings(), 'environment', 'production')
@@ -272,6 +274,11 @@ def test_sample_bloggers_are_labelled_and_development_only(monkeypatch) -> None:
     stories = client.get('/api/v1/blogs', params={'kind': 'story', 'limit': 60}).json()['items']
     samples = [item for item in stories if item['is_sample']]
     assert len(samples) == 2
+    bhaktapur = next(item for item in samples if item['destination_slug'] == 'bhaktapur')
+    detail = client.get(f"/api/v1/blogs/posts/{bhaktapur['slug']}").json()
+    video = next(item for item in detail['media'] if item['kind'] == 'video')
+    assert 'CC BY-SA' in video['caption']
+    assert client.get(video['url'], headers={'Range': 'bytes=0-15'}).status_code == 206
     admin = client.get('/api/v1/admin/blogs/bloggers', headers=admin_headers()).json()
     sample_rows = [row for row in admin if row['is_sample'] and row['email'] in created]
     assert sorted(row['status'] for row in sample_rows) == ['approved', 'approved', 'pending', 'pending']

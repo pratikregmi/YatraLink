@@ -109,14 +109,14 @@ DISHES: tuple[Dish, ...] = (
         'Rice with lentil soup, a vegetable curry, greens and pickles, sometimes with meat. It is '
         'what most Nepalis eat twice a day, and many places offer second helpings.',
         'Every restaurant, roadside hotel and trekking lodge.',
-        (*EVERYWHERE, 'annapurna-region', 'everest-region'), photo='food-dal-bhat',
+        (*EVERYWHERE, 'annapurna-region', 'everest-region', 'manang', 'mustang'), photo='food-dal-bhat',
     ),
     Dish(
         'thakali-set', 'Thakali set', 'meal', 'both',
         'Dal bhat in the style of the Thakali people of the Kali Gandaki valley: rice or buckwheat, '
         'black lentils with ghee, greens, gundruk and several pickles.',
-        'Thakali restaurants in Pokhara and lodges along the Annapurna routes.',
-        ('pokhara', 'annapurna-region', 'kathmandu'),
+        'Thakali restaurants in Pokhara, and lodges in Jomsom, Marpha and along the Annapurna routes.',
+        ('mustang', 'pokhara', 'annapurna-region', 'kathmandu'),
     ),
     Dish(
         'sekuwa', 'Sekuwa', 'street', 'meat',
@@ -167,7 +167,7 @@ DISHES: tuple[Dish, ...] = (
         'thukpa', 'Thukpa', 'mountain', 'both',
         'A Tibetan noodle soup with vegetables or meat, warming after a cold day on the trail.',
         'Tibetan restaurants around Boudhanath and lodges in the mountains.',
-        ('kathmandu', 'pokhara', 'annapurna-region', 'everest-region'), photo='food-thukpa',
+        ('kathmandu', 'pokhara', 'annapurna-region', 'everest-region', 'manang', 'mustang'), photo='food-thukpa',
     ),
     Dish(
         'sherpa-stew', 'Sherpa stew', 'mountain', 'both',
@@ -180,13 +180,13 @@ DISHES: tuple[Dish, ...] = (
         'Tea churned with butter and salt. Rich and savoury, it is drunk through the day in Sherpa '
         'and Tibetan homes.',
         'Tibetan cafes around Boudhanath and homes and lodges in the high mountains.',
-        ('kathmandu', 'everest-region', 'annapurna-region'), local_name='Po cha', photo='food-butter-tea',
+        ('kathmandu', 'everest-region', 'annapurna-region', 'manang', 'mustang'), local_name='Po cha', photo='food-butter-tea',
     ),
     Dish(
         'masala-chiya', 'Milk tea', 'drink', 'veg',
         'Sweet black tea boiled with milk and often with ginger, cardamom or other spices.',
         'Tea stalls on almost every corner, and every lodge on the trail.',
-        (*EVERYWHERE, 'annapurna-region', 'everest-region'), local_name='Chiya', photo='food-masala-chiya',
+        (*EVERYWHERE, 'annapurna-region', 'everest-region', 'manang', 'mustang'), local_name='Chiya', photo='food-masala-chiya',
     ),
     Dish(
         'lassi', 'Lassi', 'drink', 'veg',
@@ -224,6 +224,8 @@ SIGNATURE_DISHES: dict[str, tuple[str, ...]] = {
     'annapurna-region': ('dal-bhat', 'thakali-set', 'thukpa'),
     'everest-region': ('sherpa-stew', 'butter-tea', 'thukpa', 'dal-bhat'),
     'chitwan': ('dhikri', 'ghonghi', 'momo'),
+    'manang': ('dal-bhat', 'thukpa', 'butter-tea'),
+    'mustang': ('thakali-set', 'dal-bhat', 'thukpa', 'butter-tea'),
 }
 
 

@@ -214,4 +214,45 @@ HIGHLIGHTS: dict[str, tuple[Highlight, ...]] = {
             'maya-devi-temple',
         ),
     ),
+    'manang': (
+        Highlight(
+            'Acclimatisation day in Manang', 'hike', 'A rest day in Manang village',
+            'Most trekkers stay a second night and walk up above the village or down to Gangapurna Lake. '
+            'Climbing a little and sleeping low helps the body adjust to the altitude.',
+            'gangapurna-lake',
+        ),
+        Highlight(
+            'Side trek to Tilicho Lake', 'hike', 'Three to four extra days from Manang',
+            'The trail goes through Khangsar and Shree Kharka to lodges at Tilicho Base Camp (about 4,150 m), '
+            'then climbs early in the morning to the lake. Part of the way crosses landslide slopes, so go with '
+            'a guide and ask locally about conditions.',
+            'tilicho-lake',
+        ),
+        Highlight(
+            'Cross the Thorong La', 'adventure', 'Before dawn, usually October to November and March to May',
+            'From Thorong Phedi or High Camp, trekkers start in the dark to cross the 5,416 m pass and walk '
+            'down to Muktinath. Snow and wind can close it, so check before the crossing.',
+            'thorong-la',
+        ),
+    ),
+    'mustang': (
+        Highlight(
+            'Pilgrimage at Muktinath', 'culture', 'All year; busiest in spring and autumn',
+            'Hindu and Buddhist pilgrims bathe under the 108 water spouts and visit the shrine where a '
+            'small natural flame burns.',
+            'muktinath',
+        ),
+        Highlight(
+            'Tiji festival in Lo Manthang', 'festival', 'Usually May',
+            'Three days of masked monastic dances in the walled city, telling the story of a deity '
+            'defeating a demon.',
+            'lo-manthang',
+        ),
+        Highlight(
+            'Walk the Kali Gandaki valley', 'walk', 'Mornings, before the afternoon wind',
+            'Walk between Jomsom, Marpha and Kagbeni through one of the deepest valleys in the world, '
+            'past orchards, chortens and old stone villages.',
+            'kagbeni',
+        ),
+    ),
 }

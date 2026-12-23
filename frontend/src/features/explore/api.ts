@@ -25,6 +25,8 @@ export type DestinationSummary = {
   tagline: string
   tags: string[]
   place_count: number
+  /** How many stays the stays guide lists for this destination. */
+  stay_count: number
   matched_places: Place[]
 }
 
@@ -56,6 +58,30 @@ export type FoodGuide = {
   dishes: Dish[]
 }
 
+export type RouteStage = {
+  name: string
+  note: string
+  altitude_m: number | null
+  /** True when sources only agree roughly, so the UI says "about". */
+  approximate: boolean
+  place_slug: string
+  destination: string
+  side_trip: boolean
+  /** False for points passed during a day (a lake, a pass), not overnight stops. */
+  sleep: boolean
+}
+
+export type SourceLink = { label: string; url: string; date: string }
+
+export type TrekRoute = {
+  slug: string
+  name: string
+  summary: string
+  destinations: { slug: string; name: string }[]
+  stages: RouteStage[]
+  notes: { title: string; text: string; sources: SourceLink[] }[]
+}
+
 export type DestinationDetail = {
   slug: string
   name: string
@@ -73,6 +99,8 @@ export type DestinationDetail = {
   maps_query: string
   highlights: Highlight[]
   dishes: Dish[]
+  routes: TrekRoute[]
+  stay_count: number
 }
 
 export type TrustLevel = 'unverified' | 'basic' | 'medium' | 'high'

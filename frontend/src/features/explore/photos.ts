@@ -43,6 +43,9 @@ const PLACE_ALIASES: Record<string, string> = {
   'chitwan-national-park': 'chitwan',
   'bagh-bhairab-temple': 'kirtipur',
   'bandipur-bazaar': 'bandipur',
+  'gangapurna-lake': 'manang',
+  'manang-village': 'manang',
+  'lo-manthang': 'mustang',
 }
 
 export function destinationPhoto(slug: string): Photo | undefined {

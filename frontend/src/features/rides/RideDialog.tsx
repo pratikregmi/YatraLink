@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { getDestination, type DestinationDetail } from '../explore/api'
+import { getDestination, type DestinationDetail, type Place } from '../explore/api'
 import { formatDistance, openInMapsUrl, type LatLng } from '../explore/map/geo'
 import { useUserLocation } from '../explore/map/useUserLocation'
 import { getRideOptions, type RideOptions } from './api'
@@ -16,17 +16,19 @@ type RideDialogProps = {
   destination?: DestinationDetail | null
   /** The traveler's position, if the page already asked for it. */
   knownPosition?: LatLng | null
+  /** A drop-off that is not a catalog place, such as a hotel. Listed first and chosen when given. */
+  extraStop?: Place | null
   onClose: () => void
 }
 
 const MODE_ICON = { bike: '🏍️', car: '🚕' } as const
 const ME = 'me'
 
-export function RideDialog({ destinationSlug, placeSlug, destination: givenDestination, knownPosition, onClose }: RideDialogProps) {
+export function RideDialog({ destinationSlug, placeSlug, destination: givenDestination, knownPosition, extraStop, onClose }: RideDialogProps) {
   const [options, setOptions] = useState<RideOptions | null>(null)
   const [fetchedDestination, setFetchedDestination] = useState<DestinationDetail | null>(null)
   const [error, setError] = useState('')
-  const [targetSlug, setTargetSlug] = useState(placeSlug ?? '')
+  const [targetSlug, setTargetSlug] = useState(extraStop?.slug ?? placeSlug ?? '')
   const [fromChoice, setFromChoice] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const { state: locationState, request: requestLocation } = useUserLocation()
@@ -67,7 +69,8 @@ export function RideDialog({ destinationSlug, placeSlug, destination: givenDesti
     }
   }, [])
 
-  const place = destination?.places.find((item) => item.slug === targetSlug) ?? null
+  const stops = destination ? [...(extraStop ? [extraStop] : []), ...destination.places] : []
+  const place = stops.find((item) => item.slug === targetSlug) ?? null
   const targetName = place ? place.name : destination?.name ?? ''
   const target = place?.location ?? destination?.location ?? null
   const measuredToCentre = Boolean(place && !place.location && destination?.location)
@@ -127,7 +130,7 @@ export function RideDialog({ destinationSlug, placeSlug, destination: givenDesti
               <span className="ride-label">Drop-off</span>
               <select value={targetSlug} onChange={(event) => setTargetSlug(event.target.value)} aria-label="Drop-off">
                 <option value="">{destination.name} (centre)</option>
-                {destination.places.map((item) => (
+                {stops.map((item) => (
                   <option key={item.slug} value={item.slug}>{item.name}</option>
                 ))}
               </select>

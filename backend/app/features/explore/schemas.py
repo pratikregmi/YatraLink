@@ -26,6 +26,7 @@ class DestinationSummaryResponse(BaseModel):
     tagline: str
     tags: list[str]
     place_count: int
+    stay_count: int = 0
     matched_places: list[PlaceResponse] = []
 
 
@@ -67,6 +68,38 @@ class FoodGuideResponse(BaseModel):
     dishes: list[DishResponse]
 
 
+class RouteStageResponse(BaseModel):
+    name: str
+    note: str
+    altitude_m: int | None = None
+    approximate: bool = False
+    place_slug: str = ''
+    destination: str = ''
+    side_trip: bool = False
+    sleep: bool = True
+
+
+class RouteNoteSourceResponse(BaseModel):
+    label: str
+    url: str
+    date: str = ''
+
+
+class RouteNoteResponse(BaseModel):
+    title: str
+    text: str
+    sources: list[RouteNoteSourceResponse] = []
+
+
+class TrekRouteResponse(BaseModel):
+    slug: str
+    name: str
+    summary: str
+    destinations: list[DishDestinationResponse]
+    stages: list[RouteStageResponse]
+    notes: list[RouteNoteResponse]
+
+
 class DestinationDetailResponse(BaseModel):
     slug: str
     name: str
@@ -84,3 +117,5 @@ class DestinationDetailResponse(BaseModel):
     maps_query: str = ''
     highlights: list[HighlightResponse] = []
     dishes: list[DishResponse] = []
+    routes: list[TrekRouteResponse] = []
+    stay_count: int = 0

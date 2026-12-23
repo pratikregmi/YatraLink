@@ -62,6 +62,8 @@ export function destinationTone(slug: string) {
     kirtipur: 'tone-brick',
     dhulikhel: 'tone-dawn',
     bandipur: 'tone-brick',
+    manang: 'tone-snow',
+    mustang: 'tone-dawn',
   }
   return tones[slug] ?? 'tone-temple'
 }

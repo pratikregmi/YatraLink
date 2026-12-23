@@ -1523,3 +1523,28 @@
     position: static;
   }
 }
+
+/* ---------- stays links on destination cards and search ---------- */
+
+.destination-card-stays {
+  color: #2f6b45;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.explore-stay-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: #35506a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.explore-stay-links .explore-chip {
+  border-color: #cfe0ec;
+  background: #fff;
+  color: #063c68;
+}

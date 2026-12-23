@@ -18,6 +18,7 @@ from app.features.explore.locations import (
     destination_maps_query,
     place_maps_query,
 )
+from app.features.explore.routes import TrekRoute, routes_for
 from app.features.explore.schemas import (
     DestinationDetailResponse,
     DishDestinationResponse,
@@ -28,10 +29,19 @@ from app.features.explore.schemas import (
     DestinationSummaryResponse,
     LocationResponse,
     PlaceResponse,
+    RouteNoteResponse,
+    RouteNoteSourceResponse,
+    RouteStageResponse,
+    TrekRouteResponse,
 )
+from app.features.stays.catalog import STAYS
 
 
 router = APIRouter()
+
+STAY_COUNTS: dict[str, int] = {}
+for _stay in STAYS:
+    STAY_COUNTS[_stay.destination] = STAY_COUNTS.get(_stay.destination, 0) + 1
 
 
 def _location(location: Location | None) -> LocationResponse | None:
@@ -60,6 +70,7 @@ def _summary(destination: Destination, matched: list[Place]) -> DestinationSumma
         tagline=destination.tagline,
         tags=list(destination.tags),
         place_count=len(destination.places),
+        stay_count=STAY_COUNTS.get(destination.slug, 0),
         matched_places=[_place(place, destination) for place in matched],
     )
 
@@ -78,6 +89,30 @@ def _dish(dish: Dish) -> DishResponse:
         photo=dish.photo,
         destinations=[
             DishDestinationResponse(slug=slug, name=DESTINATIONS_BY_SLUG[slug].name) for slug in dish.destinations
+        ],
+    )
+
+
+def _route(route: TrekRoute) -> TrekRouteResponse:
+    return TrekRouteResponse(
+        slug=route.slug,
+        name=route.name,
+        summary=route.summary,
+        destinations=[DishDestinationResponse(slug=slug, name=DESTINATIONS_BY_SLUG[slug].name) for slug in route.destinations],
+        stages=[
+            RouteStageResponse(
+                name=stage.name, note=stage.note, altitude_m=stage.altitude_m, approximate=stage.approximate,
+                place_slug=stage.place_slug, destination=stage.destination, side_trip=stage.side_trip, sleep=stage.sleep,
+            )
+            for stage in route.stages
+        ],
+        notes=[
+            RouteNoteResponse(
+                title=note.title,
+                text=note.text,
+                sources=[RouteNoteSourceResponse(label=item.label, url=item.url, date=item.date) for item in note.sources],
+            )
+            for note in route.notes
         ],
     )
 
@@ -115,6 +150,8 @@ def get_destination(slug: str) -> DestinationDetailResponse:
             for item in HIGHLIGHTS.get(destination.slug, ())
         ],
         dishes=[_dish(dish) for dish in dishes_for(destination.slug)],
+        routes=[_route(route) for route in routes_for(destination.slug)],
+        stay_count=STAY_COUNTS.get(destination.slug, 0),
     )
 
 

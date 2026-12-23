@@ -48,7 +48,7 @@
 .food-filters {
   display: grid;
   gap: 14px;
-  margin: 24px 0 8px;
+  margin: 24px auto 8px;
 }
 
 .food-chips {

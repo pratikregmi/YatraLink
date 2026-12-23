@@ -116,6 +116,14 @@ NO_RIDE_DESTINATIONS: dict[str, str] = {
         'City rides don’t go to the trails. Get to Pokhara first; buses and jeeps run on to trailheads '
         'such as Nayapul.'
     ),
+    'manang': (
+        'City rides don’t reach Manang. Jeeps run up the Marsyangdi valley road from Besisahar through '
+        'Chame; many trekkers walk.'
+    ),
+    'mustang': (
+        'City rides don’t reach Mustang. Fly from Pokhara to Jomsom, or take a bus or jeep up the Kali '
+        'Gandaki valley road from Pokhara.'
+    ),
 }
 
 

@@ -523,5 +523,82 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Panauti_Core_Settlement.jpg"
+  },
+  "manang": {
+    "caption": "Gangapurna Lake and glacier below Manang",
+    "author": "Roman Yahodka",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gangapurna_glacier_and_lake.jpg"
+  },
+  "tilicho-lake": {
+    "caption": "Tilicho Lake below Tilicho Peak, Manang",
+    "author": "Solundir",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peak_Tilicho_and_Lake_Tilicho.jpg"
+  },
+  "thorong-la": {
+    "caption": "The Thorong La seen from the Muktinath valley",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muktinath_Valley,_View_of_Thorong_La_Pass,_Mountains,_Nepal.jpg"
+  },
+  "khangsar": {
+    "caption": "Khangsar village, on the trail to Tilicho Lake",
+    "author": "Solundir",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Khangsar_village.jpg"
+  },
+  "pisang": {
+    "caption": "Upper and Lower Pisang below Annapurna II",
+    "author": "Kondephy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upper_and_Lower_Pisang.jpg"
+  },
+  "mustang": {
+    "caption": "Lo Manthang, Upper Mustang",
+    "author": "Wimbex",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lo_Mantang.JPG"
+  },
+  "muktinath": {
+    "caption": "Muktinath Temple in winter snow",
+    "author": "Ironicfreak",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Muktinath_Temple.jpg"
+  },
+  "kagbeni": {
+    "caption": "Kagbeni and the Kali Gandaki valley",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kagbeni,_Mustang,_Nepal.jpg"
+  },
+  "jomsom": {
+    "caption": "Jomsom from the view tower",
+    "author": "Saddam19",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jomsom_from_View_Tower_(cropped).jpg"
+  },
+  "marpha": {
+    "caption": "Marpha village, Mustang",
+    "author": "Saddam19",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Marpha,Mustang,Nepal.jpg"
+  },
+  "stay-dwarikas": {
+    "caption": "The Dwarika's Hotel, Kathmandu",
+    "author": "BhattaraiAbhishek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dwarika%C2%B4s_hotel_kathmandu.jpg"
   }
 }

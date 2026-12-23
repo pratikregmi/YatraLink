@@ -16,6 +16,8 @@ import { TouristShell } from './TouristShell'
 import { RideDialog } from '../rides/RideDialog'
 import { DishCard } from '../food/DishCard'
 import { DestinationHighlights } from './DestinationHighlights'
+import { DestinationStays } from '../stays/DestinationStays'
+import { TrekRoutePanel } from '../stays/TrekRoutePanel'
 
 type DestinationPageProps = {
   slug: string
@@ -25,8 +27,12 @@ type DestinationPageProps = {
 
 const LANGUAGE_STORAGE_KEY = 'yatra-preferred-language'
 
+// Section anchors that are not place slugs.
+const SECTION_HASHES = new Set(['stays', 'food', 'guides', 'map'])
+
 function readHashPlace() {
-  return window.location.hash.replace(/^#/, '')
+  const hash = window.location.hash.replace(/^#/, '')
+  return SECTION_HASHES.has(hash) ? '' : hash
 }
 
 export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationPageProps) {
@@ -40,6 +46,8 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
   const [guideError, setGuideError] = useState('')
   const [focusPlace, setFocusPlace] = useState(readHashPlace)
   const [ridePlace, setRidePlace] = useState<string | null | undefined>(undefined)
+  // A stay picked as the drop-off; cleared whenever the dialog closes.
+  const [rideStop, setRideStop] = useState<Place | null>(null)
   const [mapPlaceSlug, setMapPlaceSlug] = useState<string | null>(() => readHashPlace() || null)
   const { state: userLocation, request: requestUserLocation } = useUserLocation()
 
@@ -147,9 +155,15 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                 {destination.tags.map((tag) => <span key={tag}>{tag}</span>)}
               </div>
             </div>
-            <a className="tourist-primary tourist-primary--light" href="#guides">
-              Find a local guide ↓
-            </a>
+            <div className="destination-hero-actions">
+              <a className="tourist-primary tourist-primary--light" href="#guides">
+                Find a local guide ↓
+              </a>
+              <a className="destination-hero-secondary" href="#stays">
+                🛏️ {destination.kind === 'Trekking region' ? 'Lodges' : 'Where to stay'}
+                {destination.stay_count > 0 ? ` · ${destination.stay_count} listed` : ''} ↓
+              </a>
+            </div>
             {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark destination-hero-credit" />}
           </section>
 
@@ -215,6 +229,44 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                   </article>
                 ))}
               </div>
+
+              {destination.routes.map((route) => (
+                <TrekRoutePanel
+                  key={route.slug}
+                  route={route}
+                  destinationSlug={destination.slug}
+                  places={destination.places}
+                  onShowPlace={(place) => showOnMap(place, true)}
+                  onOpenDestination={(slug, placeSlug) => {
+                    navigate(`/explore/${slug}${placeSlug ? `#${placeSlug}` : ''}`)
+                    window.scrollTo({ top: 0 })
+                  }}
+                />
+              ))}
+
+              <DestinationStays
+                destinationSlug={destination.slug}
+                destinationName={destination.name}
+                trekking={destination.kind === 'Trekking region'}
+                places={destination.places}
+                navigate={navigate}
+                onShowPlace={(place) => showOnMap(place, true)}
+                onRide={
+                  destination.kind === 'Trekking region'
+                    ? undefined
+                    : (stay) => {
+                        setRideStop({
+                          slug: `stay-${stay.slug}`,
+                          name: stay.name,
+                          kind: stay.kind_label,
+                          description: stay.area,
+                          location: stay.location,
+                          maps_query: stay.maps_query,
+                        })
+                        setRidePlace(`stay-${stay.slug}`)
+                      }
+                }
+              />
 
               {destination.highlights.length > 0 && (
                 <>
@@ -347,7 +399,11 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
           placeSlug={ridePlace}
           destination={destination}
           knownPosition={userLocation.status === 'ready' ? userLocation.position : null}
-          onClose={() => setRidePlace(undefined)}
+          extraStop={rideStop}
+          onClose={() => {
+            setRidePlace(undefined)
+            setRideStop(null)
+          }}
         />
       )}
     </TouristShell>

@@ -55,9 +55,26 @@ DESTINATION_MAPS: dict[str, DestinationMap] = {
     'everest-region': DestinationMap(_area(27.89107, 86.69303), 10),
     'chitwan': DestinationMap(_area(27.5, 84.33333), 10),
     'lumbini': DestinationMap(_area(27.4814, 83.27583), 14),
+    # Manang village (OpenStreetMap place node), zoomed out to show Tilicho Lake and Thorong La.
+    'manang': DestinationMap(_area(28.66611, 84.02312), 10),
+    # Upper Mustang (Wikipedia), zoomed out to cover Jomsom up to Lo Manthang.
+    'mustang': DestinationMap(_area(29.08333, 83.91667), 9),
 }
 
 PLACE_LOCATIONS: dict[str, Location] = {
+    # Manang
+    'manang-village': _area(28.66611, 84.02312),  # OpenStreetMap
+    'gangapurna-lake': _area(28.66389, 84.0175),
+    'tilicho-lake': _area(28.69167, 83.85278),
+    'khangsar': _area(28.66972, 83.97333),
+    'pisang': _area(28.61673, 84.14991),
+    'thorong-la': _point(28.79346, 83.93881),
+    # Mustang
+    'jomsom': _area(28.78333, 83.73056),
+    'marpha': _area(28.75191, 83.68623),  # OpenStreetMap
+    'kagbeni': _area(28.83667, 83.78306),
+    'muktinath': _point(28.81708, 83.87169),
+    'lo-manthang': _area(29.18306, 83.95667),
     # Kathmandu
     'kathmandu-durbar-square': _point(27.70407, 85.30708),
     'swayambhunath': _point(27.715, 85.29),
@@ -146,6 +163,8 @@ DESTINATION_SEARCH_AREAS: dict[str, str] = {
     'everest-region': 'Solukhumbu, Koshi Province, Nepal',
     'chitwan': 'Chitwan, Bagmati Province, Nepal',
     'lumbini': 'Lumbini, Lumbini Province, Nepal',
+    'manang': 'Manang, Gandaki Province, Nepal',
+    'mustang': 'Mustang, Gandaki Province, Nepal',
 }
 
 # What to type into the map when the catalog name is not what maps know it by.
@@ -164,6 +183,8 @@ PLACE_SEARCH_NAMES: dict[str, str] = {
     'pashupatinath': 'Pashupatinath Temple',
     'asan': 'Asan Tole',
     'tundikhel-viewpoint': 'Tundikhel Bandipur',
+    'manang-village': 'Manang village',
+    'muktinath': 'Muktinath Temple',
 }
 
 

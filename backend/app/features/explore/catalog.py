@@ -517,6 +517,119 @@ DESTINATIONS: tuple[Destination, ...] = (
             ),
         ),
     ),
+    Destination(
+        slug='manang',
+        name='Manang',
+        region='Gandaki Province',
+        kind='Trekking region',
+        tagline='High valley of the Annapurna Circuit, Tilicho Lake and Thorong La',
+        summary=(
+            'A high, dry valley on the north side of the Annapurna range, on the Annapurna Circuit. '
+            'Manang village, at about 3,500 m, is where trekkers rest to acclimatise before the side '
+            'trek to Tilicho Lake or the climb over the Thorong La pass to Muktinath. The valley is '
+            'inside the Annapurna Conservation Area, so a permit is required.'
+        ),
+        best_time=(
+            'October to November and March to May. Snow can close Tilicho Lake and the Thorong La at '
+            'any time of year, so check before you go.'
+        ),
+        getting_there=(
+            'A rough road runs up the Marsyangdi valley from Besisahar through Chame to Manang, served by '
+            'jeeps. Many trekkers walk all or part of the way.'
+        ),
+        tags=('trekking', 'mountains', 'lakes', 'high altitude', 'villages', 'buddhist', 'adventure'),
+        suggested_services=('trekking_guide', 'porter'),
+        aliases=('manang valley', 'tilicho', 'thorong la', 'thorung la', 'nar phu'),
+        places=(
+            Place(
+                'manang-village', 'Manang village', 'Village',
+                'The main village of the upper valley: stone houses, prayer walls, lodges and bakeries. '
+                'Most trekkers spend an extra day here to adjust to the altitude.',
+                aliases=('manang',),
+            ),
+            Place(
+                'gangapurna-lake', 'Gangapurna Lake', 'Lake',
+                'A glacial lake just below Manang village, fed by glaciers from Gangapurna and '
+                'Annapurna III. A short walk on an acclimatisation day.',
+                aliases=('gangapurna',),
+            ),
+            Place(
+                'tilicho-lake', 'Tilicho Lake', 'Lake',
+                'A glacial lake at about 4,919 m below Tilicho Peak. It is a side trek of three to four '
+                'days from Manang, via Khangsar and the lodges at Tilicho Base Camp.',
+                aliases=('tilicho', 'tilicho tal', 'tilicho base camp'),
+            ),
+            Place(
+                'khangsar', 'Khangsar', 'Village',
+                'An old stone village at about 3,750 m on the trail from Manang to Tilicho Base Camp.',
+                aliases=('khangsar village',),
+            ),
+            Place(
+                'pisang', 'Pisang', 'Village',
+                'Upper and Lower Pisang face Annapurna II across the valley, a day below Manang.',
+                aliases=('upper pisang', 'lower pisang'),
+            ),
+            Place(
+                'thorong-la', 'Thorong La', 'Mountain pass',
+                'The 5,416 m pass that joins Manang to Muktinath in Mustang. Trekkers set off before dawn '
+                'from Thorong Phedi or High Camp.',
+                aliases=('thorung la', 'thorong la pass', 'thorong phedi', 'high camp'),
+            ),
+        ),
+    ),
+    Destination(
+        slug='mustang',
+        name='Mustang',
+        region='Gandaki Province',
+        kind='Trekking region',
+        tagline='Desert valleys, Muktinath and the walled city of Lo Manthang',
+        summary=(
+            'A high, dry district north of the Annapurna and Dhaulagiri ranges, along the Kali Gandaki '
+            'valley. Lower Mustang (Jomsom, Marpha, Kagbeni and Muktinath) is reached by road or a short '
+            'flight. Upper Mustang, the old Kingdom of Lo around Lo Manthang, was closed to outsiders '
+            'until 1992 and needs a special restricted-area permit.'
+        ),
+        best_time=(
+            'March to November. Mustang lies in the rain shadow of the Himalaya, so it stays fairly dry '
+            'during the monsoon; winters are very cold.'
+        ),
+        getting_there=(
+            'Short flights from Pokhara to Jomsom, or a long drive up the Kali Gandaki valley road from '
+            'Pokhara. Trekkers on the Annapurna Circuit arrive over the Thorong La from Manang.'
+        ),
+        tags=('trekking', 'mountains', 'culture', 'buddhist', 'pilgrimage', 'heritage', 'desert'),
+        suggested_services=('trekking_guide', 'driver', 'porter'),
+        aliases=('upper mustang', 'lower mustang', 'kingdom of lo', 'jomsom', 'muktinath', 'lo manthang'),
+        places=(
+            Place(
+                'jomsom', 'Jomsom', 'Town',
+                'The district headquarters on the Kali Gandaki, with an airport and roads to Muktinath '
+                'and Upper Mustang.',
+                aliases=('jomsom airport',),
+            ),
+            Place(
+                'marpha', 'Marpha', 'Village',
+                'A whitewashed Thakali village with narrow stone lanes, known for its apple orchards.',
+                aliases=('marpha village',),
+            ),
+            Place(
+                'kagbeni', 'Kagbeni', 'Village',
+                'An old village where the Jhong river meets the Kali Gandaki, the gateway to Upper Mustang.',
+            ),
+            Place(
+                'muktinath', 'Muktinath Temple', 'Temple',
+                'A temple complex sacred to both Hindus and Buddhists, below the Thorong La. Trekkers '
+                'crossing the pass from Manang come down here.',
+                aliases=('muktinath temple', 'ranipauwa', 'chumig gyatsa'),
+            ),
+            Place(
+                'lo-manthang', 'Lo Manthang', 'Walled city',
+                'The walled capital of the old Kingdom of Lo in Upper Mustang, with centuries-old '
+                'monasteries and a royal palace. A restricted-area permit is needed.',
+                aliases=('lomanthang', 'lo mantang'),
+            ),
+        ),
+    ),
 )
 
 DESTINATIONS_BY_SLUG: dict[str, Destination] = {destination.slug: destination for destination in DESTINATIONS}

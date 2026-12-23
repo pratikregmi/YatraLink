@@ -13,6 +13,8 @@ import { BlogsPage } from './features/blogs/BlogsPage'
 import { StoriesStrip } from './features/blogs/StoriesStrip'
 import { FoodPage } from './features/food/FoodPage'
 import { TasteStrip } from './features/food/TasteStrip'
+import { StaysPage } from './features/stays/StaysPage'
+import { StaysStrip } from './features/stays/StaysStrip'
 import { CreditsPage } from './features/explore/CreditsPage'
 import { DestinationPage } from './features/explore/DestinationPage'
 import { ExplorePage } from './features/explore/ExplorePage'
@@ -73,7 +75,7 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays']
 const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/']
 
 function isLandingPath(pathname: string) {
@@ -308,6 +310,10 @@ function App() {
     return loading ? null : <GuideDashboard navigate={navigate} onRequireLogin={() => navigate('/guide/login')} />
   }
 
+  if (path === '/stays') {
+    return <StaysPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
   if (path === '/food') {
     return <FoodPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
@@ -433,6 +439,8 @@ function App() {
         </section>
 
         <PopularDestinations navigate={navigate} />
+
+        <StaysStrip navigate={navigate} />
 
         <TasteStrip navigate={navigate} />
 

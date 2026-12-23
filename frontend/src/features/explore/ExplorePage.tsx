@@ -58,6 +58,11 @@ export function DestinationCard({ destination, onOpen }: { destination: Destinat
             <span key={tag}>{tag}</span>
           ))}
         </span>
+        {destination.stay_count > 0 && (
+          <span className="destination-card-stays">
+            🛏️ {destination.stay_count} {destination.kind === 'Trekking region' ? 'lodges and stays' : 'places to stay'} listed
+          </span>
+        )}
       </span>
     </button>
   )
@@ -169,6 +174,28 @@ export function ExplorePage({ navigate, onRequireLogin }: ExplorePageProps) {
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {query && results && results.some((destination) => destination.stay_count > 0) && (
+          <div className="explore-stay-links" aria-label="Where to stay">
+            <span>🛏️ Where to stay:</span>
+            {results
+              .filter((destination) => destination.stay_count > 0)
+              .slice(0, 3)
+              .map((destination) => (
+                <button
+                  type="button"
+                  key={destination.slug}
+                  className="explore-chip"
+                  onClick={() => {
+                    navigate(`/stays?destination=${destination.slug}`)
+                    window.scrollTo({ top: 0 })
+                  }}
+                >
+                  {destination.name} · {destination.stay_count}
+                </button>
+              ))}
           </div>
         )}
 

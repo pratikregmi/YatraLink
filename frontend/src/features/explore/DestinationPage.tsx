@@ -14,6 +14,8 @@ import { PhotoCreditLine } from './PhotoCredit'
 import { destinationPhoto, placePhoto } from './photos'
 import { TouristShell } from './TouristShell'
 import { RideDialog } from '../rides/RideDialog'
+import { DishCard } from '../food/DishCard'
+import { DestinationHighlights } from './DestinationHighlights'
 
 type DestinationPageProps = {
   slug: string
@@ -213,6 +215,38 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                   </article>
                 ))}
               </div>
+
+              {destination.highlights.length > 0 && (
+                <>
+                  <h2 className="destination-section-title">Things to see and do</h2>
+                  <DestinationHighlights
+                    highlights={destination.highlights}
+                    places={destination.places}
+                    onShowPlace={(place) => showOnMap(place, true)}
+                  />
+                </>
+              )}
+
+              {destination.dishes.length > 0 && (
+                <section id="food" aria-labelledby="destination-food-title">
+                  <h2 className="destination-section-title" id="destination-food-title">Local food to try</h2>
+                  <div className="destination-food-grid">
+                    {destination.dishes.slice(0, 4).map((dish) => (
+                      <DishCard key={dish.slug} dish={dish} navigate={navigate} compact />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="tourist-link-button destination-food-more"
+                    onClick={() => {
+                      navigate(`/food?destination=${destination.slug}`)
+                      window.scrollTo({ top: 0 })
+                    }}
+                  >
+                    {destination.dishes.length > 4 ? `All ${destination.dishes.length} dishes from ${destination.name}` : 'More about Nepali food'} →
+                  </button>
+                </section>
+              )}
             </div>
 
             <aside className="destination-facts">

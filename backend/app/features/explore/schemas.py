@@ -29,6 +29,44 @@ class DestinationSummaryResponse(BaseModel):
     matched_places: list[PlaceResponse] = []
 
 
+class HighlightResponse(BaseModel):
+    title: str
+    kind: str
+    when: str
+    description: str
+    place_slug: str = ''
+
+
+class DishDestinationResponse(BaseModel):
+    slug: str
+    name: str
+
+
+class DishResponse(BaseModel):
+    slug: str
+    name: str
+    local_name: str = ''
+    category: str
+    category_label: str
+    diet: Literal['veg', 'meat', 'both']
+    description: str
+    where_note: str
+    occasion: str = ''
+    photo: str = ''
+    destinations: list[DishDestinationResponse]
+
+
+class FoodCategoryResponse(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+class FoodGuideResponse(BaseModel):
+    categories: list[FoodCategoryResponse]
+    dishes: list[DishResponse]
+
+
 class DestinationDetailResponse(BaseModel):
     slug: str
     name: str
@@ -44,3 +82,5 @@ class DestinationDetailResponse(BaseModel):
     location: LocationResponse | None = None
     map_zoom: int | None = None
     maps_query: str = ''
+    highlights: list[HighlightResponse] = []
+    dishes: list[DishResponse] = []

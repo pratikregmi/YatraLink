@@ -28,6 +28,34 @@ export type DestinationSummary = {
   matched_places: Place[]
 }
 
+export type Highlight = {
+  title: string
+  kind: 'views' | 'culture' | 'festival' | 'food' | 'walk' | 'hike' | 'wildlife' | 'adventure' | 'crafts'
+  when: string
+  description: string
+  place_slug: string
+}
+
+export type Dish = {
+  slug: string
+  name: string
+  local_name: string
+  category: string
+  category_label: string
+  diet: 'veg' | 'meat' | 'both'
+  description: string
+  where_note: string
+  occasion: string
+  /** Key into the credited photo set, or empty. */
+  photo: string
+  destinations: { slug: string; name: string }[]
+}
+
+export type FoodGuide = {
+  categories: { key: string; label: string; count: number }[]
+  dishes: Dish[]
+}
+
 export type DestinationDetail = {
   slug: string
   name: string
@@ -43,6 +71,8 @@ export type DestinationDetail = {
   location: MapLocation | null
   map_zoom: number | null
   maps_query: string
+  highlights: Highlight[]
+  dishes: Dish[]
 }
 
 export type TrustLevel = 'unverified' | 'basic' | 'medium' | 'high'
@@ -100,6 +130,16 @@ export async function listDestinations(query?: string) {
 export async function getDestination(slug: string) {
   const response = await apiClient.get(`/explore/destinations/${encodeURIComponent(slug)}`)
   return response.data as DestinationDetail
+}
+
+export async function getFoodGuide(filters: { category?: string; destination?: string } = {}) {
+  const response = await apiClient.get('/explore/food', {
+    params: {
+      ...(filters.category ? { category: filters.category } : {}),
+      ...(filters.destination ? { destination: filters.destination } : {}),
+    },
+  })
+  return response.data as FoodGuide
 }
 
 export async function listLanguages() {

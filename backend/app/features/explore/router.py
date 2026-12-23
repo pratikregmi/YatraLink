@@ -9,6 +9,8 @@ from app.features.explore.catalog import (
     Place,
     search_destinations,
 )
+from app.features.explore.food import CATEGORY_LABELS, DISHES, Dish, dishes_for
+from app.features.explore.highlights import HIGHLIGHTS
 from app.features.explore.locations import (
     DESTINATION_MAPS,
     PLACE_LOCATIONS,
@@ -18,6 +20,11 @@ from app.features.explore.locations import (
 )
 from app.features.explore.schemas import (
     DestinationDetailResponse,
+    DishDestinationResponse,
+    DishResponse,
+    FoodCategoryResponse,
+    FoodGuideResponse,
+    HighlightResponse,
     DestinationSummaryResponse,
     LocationResponse,
     PlaceResponse,
@@ -57,6 +64,24 @@ def _summary(destination: Destination, matched: list[Place]) -> DestinationSumma
     )
 
 
+def _dish(dish: Dish) -> DishResponse:
+    return DishResponse(
+        slug=dish.slug,
+        name=dish.name,
+        local_name=dish.local_name,
+        category=dish.category,
+        category_label=CATEGORY_LABELS[dish.category],
+        diet=dish.diet,
+        description=dish.description,
+        where_note=dish.where_note,
+        occasion=dish.occasion,
+        photo=dish.photo,
+        destinations=[
+            DishDestinationResponse(slug=slug, name=DESTINATIONS_BY_SLUG[slug].name) for slug in dish.destinations
+        ],
+    )
+
+
 @router.get('/destinations', response_model=list[DestinationSummaryResponse])
 def list_destinations(q: str | None = Query(default=None, max_length=100)) -> list[DestinationSummaryResponse]:
     return [_summary(destination, matched) for destination, matched in search_destinations(q)]
@@ -83,6 +108,32 @@ def get_destination(slug: str) -> DestinationDetailResponse:
         location=_location(destination_map.location) if destination_map else None,
         map_zoom=destination_map.zoom if destination_map else None,
         maps_query=destination_maps_query(destination.slug, destination.name),
+        highlights=[
+            HighlightResponse(
+                title=item.title, kind=item.kind, when=item.when, description=item.description, place_slug=item.place_slug
+            )
+            for item in HIGHLIGHTS.get(destination.slug, ())
+        ],
+        dishes=[_dish(dish) for dish in dishes_for(destination.slug)],
+    )
+
+
+@router.get('/food', response_model=FoodGuideResponse)
+def food_guide(
+    category: str | None = Query(default=None, max_length=20),
+    destination: str | None = Query(default=None, max_length=60),
+) -> FoodGuideResponse:
+    dishes = [
+        dish
+        for dish in DISHES
+        if (not category or dish.category == category) and (not destination or destination in dish.destinations)
+    ]
+    return FoodGuideResponse(
+        categories=[
+            FoodCategoryResponse(key=key, label=label, count=sum(1 for dish in DISHES if dish.category == key))
+            for key, label in CATEGORY_LABELS.items()
+        ],
+        dishes=[_dish(dish) for dish in dishes],
     )
 
 

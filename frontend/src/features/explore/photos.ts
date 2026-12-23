@@ -41,6 +41,8 @@ const PLACE_ALIASES: Record<string, string> = {
   'phewa-lake': 'pokhara',
   'maya-devi-temple': 'lumbini',
   'chitwan-national-park': 'chitwan',
+  'bagh-bhairab-temple': 'kirtipur',
+  'bandipur-bazaar': 'bandipur',
 }
 
 export function destinationPhoto(slug: string): Photo | undefined {

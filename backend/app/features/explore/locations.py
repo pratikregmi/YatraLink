@@ -2,7 +2,8 @@
 
 Every coordinate here was looked up, not estimated: Wikidata (P625) or the
 Wikipedia article's coordinates first, then OpenStreetMap where Wikidata had none
-(Pottery Square, Tachupal Tole for Dattatreya Square, the Lumbini Monastic Zone).
+(Pottery Square, Tachupal Tole for Dattatreya Square, the Lumbini Monastic Zone, and
+the entries marked ``# OpenStreetMap``).
 
 ``precision`` tells the UI how to describe a pin:
 - ``point``: a single monument or building, so the pin is the place itself.
@@ -45,7 +46,10 @@ DESTINATION_MAPS: dict[str, DestinationMap] = {
     # Centred on the old city around Patan Durbar Square, not the municipality centroid.
     'patan': DestinationMap(_area(27.67307, 85.32571), 15),
     'bhaktapur': DestinationMap(_area(27.67222, 85.42778), 15),
+    'kirtipur': DestinationMap(_area(27.67806, 85.27694), 15),
     'nagarkot': DestinationMap(_area(27.71833, 85.51806), 13),
+    'dhulikhel': DestinationMap(_area(27.61833, 85.55194), 12),
+    'bandipur': DestinationMap(_area(27.93802, 84.4067), 15),
     'pokhara': DestinationMap(_area(28.20972, 83.98528), 12),
     'annapurna-region': DestinationMap(_area(28.78333, 83.96667), 9),
     'everest-region': DestinationMap(_area(27.89107, 86.69303), 10),
@@ -61,24 +65,45 @@ PLACE_LOCATIONS: dict[str, Location] = {
     'pashupatinath': _point(27.7105, 85.34865),
     'thamel': _area(27.71516, 85.31005),
     'garden-of-dreams': _point(27.71417, 85.31472),
+    'asan': _area(27.70744, 85.31219),
+    'indra-chowk': _area(27.70602, 85.30961),  # OpenStreetMap
+    'narayanhiti-palace-museum': _point(27.7156, 85.32009),  # OpenStreetMap
+    'kopan-monastery': _point(27.74222, 85.36417),
     # Patan
     'patan-durbar-square': _point(27.67307, 85.32571),
     'patan-museum': _point(27.67344, 85.32522),
     'krishna-mandir': _point(27.67361, 85.325),
     'golden-temple': _point(27.67533, 85.32467),
+    'kumbheshwar-temple': _point(27.67667, 85.32583),
+    'mahabouddha-temple': _point(27.669, 85.32714),  # OpenStreetMap
     # Bhaktapur
     'bhaktapur-durbar-square': _point(27.67218, 85.42845),
     'nyatapola-temple': _point(27.6714, 85.4293),
     'pottery-square': _point(27.6699, 85.4277),
     'dattatreya-square': _point(27.67354, 85.43508),
+    'siddha-pokhari': _area(27.67203, 85.42044),  # OpenStreetMap
+    # Kirtipur
+    'bagh-bhairab-temple': _point(27.67944, 85.27646),
     # Nagarkot
     'nagarkot-view-tower': _area(27.71833, 85.51806),
     'changu-narayan': _point(27.71639, 85.42778),
+    # Dhulikhel and Panauti
+    'namo-buddha': _point(27.57111, 85.58417),
+    'panauti': _area(27.58333, 85.51667),
     # Pokhara
     'phewa-lake': _area(28.21417, 83.94722),
     'sarangkot': _area(28.24167, 83.96667),
     'world-peace-pagoda': _point(28.20103, 83.94474),
     'davis-falls': _point(28.19008, 83.95924),
+    'tal-barahi-temple': _point(28.20745, 83.95344),  # OpenStreetMap
+    'gupteshwor-cave': _point(28.18955, 83.95785),
+    'bindhyabasini-temple': _point(28.2378, 83.9842),
+    'international-mountain-museum': _point(28.18951, 83.98109),  # OpenStreetMap
+    'begnas-lake': _area(28.17394, 84.09733),
+    # Bandipur (OpenStreetMap)
+    'bandipur-bazaar': _area(27.93784, 84.40707),
+    'tundikhel-viewpoint': _point(27.94383, 84.40391),
+    'siddha-cave': _point(27.94844, 84.4185),
     # Annapurna region
     'poon-hill': _point(28.40004, 83.68954),
     'annapurna-base-camp': _area(28.53, 83.878),
@@ -112,7 +137,10 @@ DESTINATION_SEARCH_AREAS: dict[str, str] = {
     'kathmandu': 'Kathmandu, Bagmati Province, Nepal',
     'patan': 'Lalitpur, Bagmati Province, Nepal',
     'bhaktapur': 'Bhaktapur, Bagmati Province, Nepal',
+    'kirtipur': 'Kirtipur, Bagmati Province, Nepal',
     'nagarkot': 'Bhaktapur District, Bagmati Province, Nepal',
+    'dhulikhel': 'Kavrepalanchok, Bagmati Province, Nepal',
+    'bandipur': 'Bandipur, Tanahun, Gandaki Province, Nepal',
     'pokhara': 'Pokhara, Gandaki Province, Nepal',
     'annapurna-region': 'Gandaki Province, Nepal',
     'everest-region': 'Solukhumbu, Koshi Province, Nepal',
@@ -122,6 +150,7 @@ DESTINATION_SEARCH_AREAS: dict[str, str] = {
 
 # What to type into the map when the catalog name is not what maps know it by.
 DESTINATION_SEARCH_NAMES: dict[str, str] = {
+    'dhulikhel': 'Dhulikhel',
     'patan': 'Patan',
     'annapurna-region': 'Annapurna',
     'everest-region': 'Sagarmatha National Park',
@@ -133,6 +162,8 @@ PLACE_SEARCH_NAMES: dict[str, str] = {
     'lumbini-monastic-zone': 'Lumbini Monastic Zone',
     'tharu-village': 'Tharu village',
     'pashupatinath': 'Pashupatinath Temple',
+    'asan': 'Asan Tole',
+    'tundikhel-viewpoint': 'Tundikhel Bandipur',
 }
 
 

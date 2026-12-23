@@ -210,3 +210,54 @@ def test_map_search_text_names_the_place_and_stays_in_nepal():
     assert poon_hill['maps_query'] == 'Poon Hill, Gandaki Province, Nepal'
     kathmandu = client.get('/api/v1/explore/destinations/kathmandu').json()
     assert kathmandu['maps_query'] == 'Kathmandu, Bagmati Province, Nepal'
+
+
+def test_food_and_highlights_reference_real_catalog_entries() -> None:
+    import json
+    from pathlib import Path
+
+    from app.features.explore.catalog import DESTINATIONS, DESTINATIONS_BY_SLUG
+    from app.features.explore.food import CATEGORY_LABELS, DISHES
+    from app.features.explore.highlights import HIGHLIGHTS
+
+    credits = json.loads(
+        (Path(__file__).resolve().parents[2] / 'frontend/src/features/explore/assets/photos/credits.json').read_text()
+    )
+    assert len({dish.slug for dish in DISHES}) == len(DISHES)
+    for dish in DISHES:
+        assert dish.category in CATEGORY_LABELS
+        assert dish.destinations and set(dish.destinations) <= set(DESTINATIONS_BY_SLUG), dish.slug
+        assert not dish.photo or dish.photo in credits, dish.photo
+
+    from app.features.explore.food import DISHES_BY_SLUG, SIGNATURE_DISHES
+
+    for destination_slug, signature in SIGNATURE_DISHES.items():
+        for slug in signature:
+            assert destination_slug in DISHES_BY_SLUG[slug].destinations, (destination_slug, slug)
+
+    place_slugs = {place.slug for destination in DESTINATIONS for place in destination.places}
+    assert set(HIGHLIGHTS) <= set(DESTINATIONS_BY_SLUG)
+    for items in HIGHLIGHTS.values():
+        for item in items:
+            assert not item.place_slug or item.place_slug in place_slugs, item.place_slug
+
+
+def test_food_guide_and_destination_food() -> None:
+    body = client.get('/api/v1/explore/food').json()
+    assert body['dishes'] and body['categories']
+    momo = next(dish for dish in body['dishes'] if dish['slug'] == 'momo')
+    assert momo['category_label'] == 'Street food'
+    assert {'slug': 'kathmandu', 'name': 'Kathmandu'} in momo['destinations']
+
+    newari = client.get('/api/v1/explore/food', params={'category': 'newari'}).json()['dishes']
+    assert newari and all(dish['category'] == 'newari' for dish in newari)
+    chitwan = client.get('/api/v1/explore/food', params={'destination': 'chitwan'}).json()['dishes']
+    assert {'dhikri', 'ghonghi'} <= {dish['slug'] for dish in chitwan}
+
+    bhaktapur = client.get('/api/v1/explore/destinations/bhaktapur').json()
+    assert bhaktapur['dishes'][0]['slug'] == 'juju-dhau'  # signature dish first
+    assert any(item['place_slug'] == 'pottery-square' for item in bhaktapur['highlights'])
+
+    bandipur = client.get('/api/v1/explore/destinations/bandipur').json()
+    assert {place['slug'] for place in bandipur['places']} >= {'bandipur-bazaar', 'siddha-cave'}
+    assert all(place['location'] for place in bandipur['places'])

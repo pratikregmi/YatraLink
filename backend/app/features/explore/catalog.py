@@ -83,6 +83,29 @@ DESTINATIONS: tuple[Destination, ...] = (
                 'garden-of-dreams', 'Garden of Dreams', 'Garden',
                 'A restored neo-classical garden near Thamel, a quiet break from the streets.',
             ),
+            Place(
+                'asan', 'Asan Bazaar', 'Market',
+                'One of the oldest market squares in the city, where six lanes meet around the '
+                'Annapurna Ajima temple. Spices, grains, fabrics and household goods are sold here.',
+                aliases=('asan tole', 'asan market', 'annapurna ajima'),
+            ),
+            Place(
+                'indra-chowk', 'Indra Chowk', 'Market',
+                'A busy old-city square between Asan and Durbar Square, known for its shawl and bead '
+                'sellers and the Akash Bhairav temple.',
+                aliases=('indrachowk', 'bead market'),
+            ),
+            Place(
+                'narayanhiti-palace-museum', 'Narayanhiti Palace Museum', 'Museum',
+                'The former royal palace, opened as a museum after Nepal became a republic in 2008.',
+                aliases=('narayanhiti', 'royal palace'),
+            ),
+            Place(
+                'kopan-monastery', 'Kopan Monastery', 'Buddhist monastery',
+                'A Tibetan Buddhist monastery on a hill north of Boudhanath, known for its meditation '
+                'courses for visitors.',
+                aliases=('kopan',),
+            ),
         ),
     ),
     Destination(
@@ -121,6 +144,16 @@ DESTINATIONS: tuple[Destination, ...] = (
                 'A Buddhist monastery courtyard with gilded roofs and detailed metalwork.',
                 aliases=('hiranya varna mahavihar', 'kwa bahal'),
             ),
+            Place(
+                'kumbheshwar-temple', 'Kumbheshwar Temple', 'Hindu temple',
+                'A five-tiered pagoda dedicated to Shiva, one of only a few five-roofed temples in the valley.',
+                aliases=('kumbheshwar',),
+            ),
+            Place(
+                'mahabouddha-temple', 'Mahabouddha Temple', 'Buddhist temple',
+                'A terracotta temple tucked into a courtyard, covered in thousands of small Buddha images.',
+                aliases=('mahabuddha', 'temple of a thousand buddhas'),
+            ),
         ),
     ),
     Destination(
@@ -157,6 +190,11 @@ DESTINATIONS: tuple[Destination, ...] = (
                 'dattatreya-square', 'Dattatreya Square', 'Heritage site',
                 'An older square known for its temple and traditional woodcarving.',
                 aliases=('peacock window',),
+            ),
+            Place(
+                'siddha-pokhari', 'Siddha Pokhari', 'Pond',
+                'A large old pond near the western entrance to the city, a calm spot at sunset.',
+                aliases=('siddha pond',),
             ),
         ),
     ),
@@ -206,7 +244,7 @@ DESTINATIONS: tuple[Destination, ...] = (
             Place(
                 'phewa-lake', 'Phewa Lake', 'Lake',
                 'The lake at the heart of Lakeside, with boats out to the Tal Barahi temple island.',
-                aliases=('fewa lake', 'lakeside', 'tal barahi'),
+                aliases=('fewa lake', 'lakeside'),
             ),
             Place(
                 'sarangkot', 'Sarangkot', 'Viewpoint',
@@ -221,7 +259,34 @@ DESTINATIONS: tuple[Destination, ...] = (
             Place(
                 'davis-falls', "Davis Falls", 'Waterfall',
                 'A waterfall that disappears into a narrow gorge, near the Gupteshwor cave.',
-                aliases=('devis falls', 'patale chango', 'gupteshwor cave'),
+                aliases=('devis falls', 'patale chango'),
+            ),
+            Place(
+                'tal-barahi-temple', 'Tal Barahi Temple', 'Hindu temple',
+                'A small two-tiered temple on an island in Phewa Lake, reached by rowing boat.',
+                aliases=('barahi temple', 'tal barahi', 'lake temple'),
+            ),
+            Place(
+                'gupteshwor-cave', 'Gupteshwor Mahadev Cave', 'Cave',
+                'A cave across the road from Davis Falls with a Shiva shrine. Steps lead down to where '
+                'the falls pour through the rock.',
+                aliases=('gupteshwor', 'gupteshwar cave'),
+            ),
+            Place(
+                'bindhyabasini-temple', 'Bindhyabasini Temple', 'Hindu temple',
+                'A hilltop temple in the old part of Pokhara, busy with worshippers in the morning.',
+                aliases=('bindhyabasini', 'bindabasini'),
+            ),
+            Place(
+                'international-mountain-museum', 'International Mountain Museum', 'Museum',
+                'A museum about the Himalaya: mountaineering history, the people who live in the '
+                'mountains, and their geology and wildlife.',
+                aliases=('mountain museum',),
+            ),
+            Place(
+                'begnas-lake', 'Begnas Lake', 'Lake',
+                'A quieter lake east of the city, surrounded by farms and forest, with boats for hire.',
+                aliases=('begnas',),
             ),
         ),
     ),
@@ -365,6 +430,90 @@ DESTINATIONS: tuple[Destination, ...] = (
                 'lumbini-monastic-zone', 'Monastic Zone', 'Monasteries',
                 'Monasteries built in the styles of different Buddhist countries.',
                 aliases=('monasteries',),
+            ),
+        ),
+    ),
+    Destination(
+        slug='kirtipur',
+        name='Kirtipur',
+        region='Kathmandu Valley',
+        kind='Historic town',
+        tagline='A Newar hill town above the valley',
+        summary=(
+            'A Newar town on a ridge south-west of Kathmandu, with old temples, quiet lanes and '
+            'views across the valley. It is known for Newari food and is home to Tribhuvan University.'
+        ),
+        best_time='October to November and March to May are popular for clear skies.',
+        getting_there='About 5 km south-west of central Kathmandu by road.',
+        tags=('culture', 'heritage', 'food', 'newari', 'views'),
+        suggested_services=('guide',),
+        aliases=('kipu',),
+        places=(
+            Place(
+                'bagh-bhairab-temple', 'Bagh Bhairab Temple', 'Hindu temple',
+                'A three-tiered temple to Bhairab in the form of a tiger, its walls hung with old '
+                'swords and shields.',
+                aliases=('bagh bhairav', 'tiger temple'),
+            ),
+        ),
+    ),
+    Destination(
+        slug='dhulikhel',
+        name='Dhulikhel and Panauti',
+        region='Kavrepalanchok',
+        kind='Hill town',
+        tagline='Mountain views and old Newar towns east of the valley',
+        summary=(
+            'Dhulikhel is a Newar hill town on the Araniko Highway with wide Himalayan views on clear '
+            'days. Nearby are the Buddhist pilgrimage site of Namo Buddha and the old town of Panauti.'
+        ),
+        best_time='October to December usually gives the clearest mountain views.',
+        getting_there='About 30 km east of Kathmandu by road.',
+        tags=('mountains', 'views', 'hiking', 'culture', 'newari', 'villages'),
+        suggested_services=('guide', 'driver'),
+        places=(
+            Place(
+                'namo-buddha', 'Namo Buddha', 'Buddhist stupa',
+                'A hilltop pilgrimage site with a stupa and a large Tibetan Buddhist monastery, often '
+                'reached on a day hike from Dhulikhel.',
+                aliases=('namobuddha',),
+            ),
+            Place(
+                'panauti', 'Panauti', 'Historic town',
+                'An old Newar town where two rivers meet, with temples and traditional brick houses.',
+                aliases=('indreshwar',),
+            ),
+        ),
+    ),
+    Destination(
+        slug='bandipur',
+        name='Bandipur',
+        region='Gandaki Province',
+        kind='Hill town',
+        tagline='A car-free Newar bazaar on a ridge',
+        summary=(
+            'A Newar trading town on a ridge above the Kathmandu to Pokhara highway. Its main street of '
+            'old houses is closed to cars, and on clear days the Himalaya line the horizon.'
+        ),
+        best_time='October to November and March to May are popular for clear skies.',
+        getting_there='A short drive up from Dumre on the Kathmandu to Pokhara highway.',
+        tags=('culture', 'heritage', 'views', 'hiking', 'newari', 'relaxing'),
+        suggested_services=('guide', 'driver'),
+        places=(
+            Place(
+                'bandipur-bazaar', 'Bandipur Bazaar', 'Old town',
+                'The car-free main street of three-storey Newar houses, temples and small shops.',
+                aliases=('bandipur bazar', 'old bazaar'),
+            ),
+            Place(
+                'tundikhel-viewpoint', 'Tundikhel', 'Viewpoint',
+                'An open ground at the edge of town with views over the valley and to the mountains.',
+                aliases=('tudikhel',),
+            ),
+            Place(
+                'siddha-cave', 'Siddha Cave', 'Cave',
+                'One of the largest caves in Nepal, reached by a steep walk down from Bandipur.',
+                aliases=('siddha gufa',),
             ),
         ),
     ),

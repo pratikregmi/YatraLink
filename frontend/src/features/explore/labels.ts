@@ -59,6 +59,9 @@ export function destinationTone(slug: string) {
     'everest-region': 'tone-snow',
     chitwan: 'tone-jungle',
     lumbini: 'tone-dawn',
+    kirtipur: 'tone-brick',
+    dhulikhel: 'tone-dawn',
+    bandipur: 'tone-brick',
   }
   return tones[slug] ?? 'tone-temple'
 }

@@ -4,7 +4,6 @@ import { getApiErrorMessage } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { listDestinations, type DestinationSummary } from './api'
 import { destinationTone } from './labels'
-import { PhotoCreditLine } from './PhotoCredit'
 import { destinationPhoto } from './photos'
 import { TouristShell } from './TouristShell'
 
@@ -151,7 +150,6 @@ export function ExplorePage({ navigate, onRequireLogin }: ExplorePageProps) {
             </button>
           ))}
         </div>
-        {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark" />}
       </section>
 
       <section className="explore-results" aria-live="polite">

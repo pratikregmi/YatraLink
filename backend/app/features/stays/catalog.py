@@ -7,8 +7,8 @@ Content rules (same spirit as the explore catalog):
 - No prices, star ratings, review scores, room availability or "best" claims. Those
   change and must never be invented.
 - An award or listing is shown only when a published source says so; ``sources`` on
-  the recognition links to it. Nothing here means YatraLink has inspected a stay.
-- YatraLink takes no bookings for these stays and has no deals with them. The UI
+  the recognition links to it. Nothing here means YatraOne has inspected a stay.
+- YatraOne takes no bookings for these stays and has no deals with them. The UI
   sends travelers to the stay's own website, or to a map, to book directly.
 - ``altitude_m`` is the operator's own figure, used for trekking lodges where it matters.
 - ``location`` is the OpenStreetMap position when the stay is mapped there. Unmapped
@@ -31,7 +31,7 @@ KIND_LABELS: dict[str, str] = {
 }
 
 NOTICE = (
-    'YatraLink lists these stays from public sources: their own websites, OpenStreetMap and press '
+    'YatraOne lists these stays from public sources: their own websites, OpenStreetMap and press '
     'reports. We have not inspected them, they do not pay us, and we do not take bookings for them. '
     'Book directly with the stay, and check prices, availability and conditions yourself.'
 )

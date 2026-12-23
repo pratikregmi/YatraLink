@@ -64,12 +64,12 @@ export function RoleSelection({ mode, onModeChange, onSelect }: RoleSelectionPro
       <div className="auth-header-block">
         <span className="auth-role-kicker">{isLogin ? 'WELCOME BACK' : 'YOUR YATRALINK ACCOUNT'}</span>
         <h2 id="auth-modal-title" className="auth-heading">
-          {isLogin ? 'Log in to YatraLink' : 'Choose your experience'}
+          {isLogin ? 'Log in to YatraOne' : 'Choose your experience'}
         </h2>
         <p id="auth-modal-description" className="auth-subtitle">
           {isLogin
             ? 'Choose the account type you signed up with.'
-            : "Pick the option that best describes how you'll use YatraLink."}
+            : "Pick the option that best describes how you'll use YatraOne."}
         </p>
       </div>
 
@@ -126,7 +126,7 @@ export function RoleSelection({ mode, onModeChange, onSelect }: RoleSelectionPro
       </div>
 
       <p className="auth-switch-mode">
-        {isLogin ? 'New to YatraLink?' : 'Already have an account?'}{' '}
+        {isLogin ? 'New to YatraOne?' : 'Already have an account?'}{' '}
         <button type="button" className="auth-text-button" onClick={() => onModeChange(isLogin ? 'signup' : 'login')}>
           {isLogin ? 'Create an account' : 'Log in'}
         </button>

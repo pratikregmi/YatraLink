@@ -105,14 +105,14 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
 
   if (!error.response) {
     return error.code === 'ECONNABORTED'
-      ? 'The YatraLink server took too long to respond. Make sure the backend is running, then try again.'
-      : 'Can’t reach the YatraLink server. Make sure the backend is running, then try again.'
+      ? 'The YatraOne server took too long to respond. Make sure the backend is running, then try again.'
+      : 'Can’t reach the YatraOne server. Make sure the backend is running, then try again.'
   }
 
   // 502/503/504 come from the proxy in front of the API (Vite in development, the
   // web server in production) when the backend is down or restarting.
   if ([502, 503, 504].includes(error.response.status)) {
-    return 'Can’t reach the YatraLink server right now. Please try again in a moment.'
+    return 'Can’t reach the YatraOne server right now. Please try again in a moment.'
   }
 
   if (error.response.status >= 500) {

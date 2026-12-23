@@ -1441,13 +1441,6 @@
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
 }
 
-.destination-hero-credit {
-  position: absolute;
-  right: 18px;
-  bottom: 10px;
-  text-shadow: none;
-}
-
 .photo-credit {
   display: block;
   color: #6c8192;
@@ -1464,10 +1457,6 @@
 .photo-credit--on-dark {
   margin-top: 18px;
   color: rgba(255, 255, 255, 0.72);
-}
-
-.destination-hero .photo-credit--on-dark {
-  margin-top: 0;
 }
 
 .place-card--photo {
@@ -1519,9 +1508,6 @@
     min-height: 320px;
   }
 
-  .destination-hero-credit {
-    position: static;
-  }
 }
 
 /* ---------- stays links on destination cards and search ---------- */

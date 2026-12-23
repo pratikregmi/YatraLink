@@ -57,7 +57,7 @@ class BlogRepository:
         )
 
     def _public_filter(self, query):
-        """Published, not hidden, and either a YatraLink guide or by an approved, active blogger."""
+        """Published, not hidden, and either a YatraOne guide or by an approved, active blogger."""
         approved_authors = (
             select(BloggerProfile.user_id)
             .join(User, User.id == BloggerProfile.user_id)

@@ -407,15 +407,6 @@
   letter-spacing: -0.02em;
 }
 
-.stays-hero-credit {
-  position: absolute;
-  top: 18px;
-  right: 22px;
-  max-width: 50%;
-  text-align: right;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-}
-
 /* The finder sits over the bottom edge of the banner. */
 .stays-finder {
   position: relative;
@@ -820,13 +811,6 @@
 
   .stays-hero-stats dd {
     font-size: 22px;
-  }
-
-  .stays-hero-credit {
-    top: 12px;
-    right: 14px;
-    left: 14px;
-    max-width: none;
   }
 
   .stays-finder {

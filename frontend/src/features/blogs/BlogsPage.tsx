@@ -65,7 +65,7 @@ export function BlogsPage({ navigate, onRequireLogin }: BlogsPageProps) {
   const requestId = useRef(0)
 
   useEffect(() => {
-    document.title = 'Stories from Nepal · YatraLink'
+    document.title = 'Stories from Nepal · YatraOne'
     listDestinations().then(setDestinations).catch(() => undefined)
   }, [])
 
@@ -129,7 +129,7 @@ export function BlogsPage({ navigate, onRequireLogin }: BlogsPageProps) {
           <span className="explore-eyebrow">Stories from Nepal</span>
           <h1>Places to see, and the people who saw them</h1>
           <p>
-            Must-visit guides from YatraLink, and real stories, photos and videos shared by travelers who have been there.
+            Must-visit guides from YatraOne, and real stories, photos and videos shared by travelers who have been there.
           </p>
         </div>
         <ShareStoryButton navigate={navigate} />
@@ -185,7 +185,7 @@ export function BlogsPage({ navigate, onRequireLogin }: BlogsPageProps) {
           <p>
             {hasFilters
               ? 'Try another destination or clear the search.'
-              : 'Storytellers are joining YatraLink. Be one of the first to share your trip.'}
+              : 'Storytellers are joining YatraOne. Be one of the first to share your trip.'}
           </p>
           {hasFilters ? (
             <button

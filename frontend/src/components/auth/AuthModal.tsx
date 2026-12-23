@@ -430,7 +430,7 @@ export function AuthModal({
             <span className="auth-success-icon" aria-hidden="true">✓</span>
             <h2 id="auth-modal-title" className="auth-heading">Your account is ready.</h2>
             <p id="auth-modal-description" className="auth-subtitle">
-              Welcome to YatraLink, {successProfile.full_name}.
+              Welcome to YatraOne, {successProfile.full_name}.
             </p>
             <button
               type="button"
@@ -442,7 +442,7 @@ export function AuthModal({
           </div>
         ) : user ? (
           <div className="auth-user-panel">
-            <span id="auth-modal-title" className="auth-visually-hidden">Your YatraLink account</span>
+            <span id="auth-modal-title" className="auth-visually-hidden">Your YatraOne account</span>
             <div className="auth-user-pill">{user.role}</div>
             <h3>{user.full_name}</h3>
             <p>{user.email}</p>

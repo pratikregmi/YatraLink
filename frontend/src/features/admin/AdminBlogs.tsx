@@ -155,7 +155,7 @@ export function AdminBlogs({ navigate, onChanged }: { navigate: (path: string) =
                 <div>
                   <h3>{post.title}</h3>
                   <span className="admin-card-meta">
-                    {post.kind === 'guide' ? 'YatraLink guide' : `by ${post.author?.full_name ?? 'unknown'} (${post.author_email ?? ''})`}
+                    {post.kind === 'guide' ? 'YatraOne guide' : `by ${post.author?.full_name ?? 'unknown'} (${post.author_email ?? ''})`}
                     {post.destination_name ? ` · ${post.place_name ?? post.destination_name}` : ''}
                     {post.published_at ? ` · ${formatDay(post.published_at)}` : ''}
                     {` · ${post.photo_count} ${post.photo_count === 1 ? 'photo' : 'photos'}${post.has_video ? ' and a video' : ''}`}

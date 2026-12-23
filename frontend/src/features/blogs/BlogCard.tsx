@@ -8,8 +8,7 @@ type BlogCardProps = {
 }
 
 export function KindBadge({ post }: { post: BlogPostSummary }) {
-  if (post.is_sample) return <span className="blog-badge blog-badge--sample">Sample post</span>
-  if (post.kind === 'guide') return <span className="blog-badge blog-badge--guide">YatraLink guide</span>
+  if (post.kind === 'guide') return <span className="blog-badge blog-badge--guide">YatraOne guide</span>
   return <span className="blog-badge blog-badge--story">Traveler story</span>
 }
 
@@ -41,7 +40,7 @@ export function BlogCard({ post, onOpen, variant = 'default' }: BlogCardProps) {
           <h3>{post.title}</h3>
           <p>{post.excerpt}</p>
           <div className="blog-card-meta">
-            <span>{post.author ? post.author.full_name : 'YatraLink'}</span>
+            <span>{post.author ? post.author.full_name : 'YatraOne'}</span>
             <span aria-hidden="true">·</span>
             <span>{post.reading_minutes} min read</span>
             {post.published_at && (

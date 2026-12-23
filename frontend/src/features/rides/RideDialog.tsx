@@ -249,7 +249,7 @@ export function RideDialog({ destinationSlug, placeSlug, destination: givenDesti
                       </li>
                     ))}
                   </ul>
-                  <p>YatraLink isn’t part of {options.provider.name} and gets nothing from your booking. Your location stays in this browser.</p>
+                  <p>YatraOne isn’t part of {options.provider.name} and gets nothing from your booking. Your location stays in this browser.</p>
                 </details>
               </>
             )}

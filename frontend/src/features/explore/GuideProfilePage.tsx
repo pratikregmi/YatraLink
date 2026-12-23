@@ -145,7 +145,7 @@ export function GuideProfilePage({ guideId, navigate, onRequireLogin }: GuidePro
         setGuide(guideData)
         setReviews(reviewData.reviews)
         setDestinations(destinationData)
-        document.title = `${guideData.full_name} · YatraLink`
+        document.title = `${guideData.full_name} · YatraOne`
       })
       .catch((loadError) => {
         if (!active) return

@@ -15,10 +15,10 @@ class EmailContent:
 
 _ROLE_COPY = {
     UserRole.LOCAL_GUIDE: {
-        'subject': 'Confirm your email to activate your YatraLink guide account',
+        'subject': 'Confirm your email to activate your YatraOne guide account',
         'headline': 'Confirm your email, guide',
         'intro': (
-            'Thanks for signing up to share your local knowledge on YatraLink. '
+            'Thanks for signing up to share your local knowledge on YatraOne. '
             'Confirm your email address to activate your local guide account.'
         ),
         'next': (
@@ -31,7 +31,7 @@ _ROLE_COPY = {
         'subject': 'Confirm your email to start sharing your Nepal stories',
         'headline': 'Confirm your email, storyteller',
         'intro': (
-            'Thanks for signing up to share your travel stories on YatraLink. '
+            'Thanks for signing up to share your travel stories on YatraOne. '
             'Confirm your email address to activate your storyteller account.'
         ),
         'next': (
@@ -43,10 +43,10 @@ _ROLE_COPY = {
 }
 
 _DEFAULT_COPY = {
-    'subject': 'Confirm your email to start planning with YatraLink',
+    'subject': 'Confirm your email to start planning with YatraOne',
     'headline': 'Confirm your email',
     'intro': (
-        'Thanks for creating a YatraLink account. Confirm your email address '
+        'Thanks for creating a YatraOne account. Confirm your email address '
         'to start discovering local guides and services across Nepal.'
     ),
     'next': 'After confirming, you can log in with your email and password.',
@@ -65,8 +65,8 @@ def verification_email(*, full_name: str, role: UserRole, link: str, expires_hou
         f'Confirm your email:\n{link}\n\n'
         f'This link expires in {expiry} and can be used once.\n'
         f"{copy['next']}\n\n"
-        "If you didn't create a YatraLink account, you can ignore this email.\n\n"
-        '- The YatraLink team'
+        "If you didn't create a YatraOne account, you can ignore this email.\n\n"
+        '- The YatraOne team'
     )
 
     safe_link = escape(link, quote=True)
@@ -79,7 +79,7 @@ def verification_email(*, full_name: str, role: UserRole, link: str, expires_hou
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:20px;border:1px solid #e4ebf0;overflow:hidden;">
             <tr>
               <td style="background:linear-gradient(135deg,#063c68,#0877c7);padding:28px 32px;">
-                <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.02em;">YatraLink</span>
+                <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.02em;">YatraOne</span>
               </td>
             </tr>
             <tr>
@@ -101,7 +101,7 @@ def verification_email(*, full_name: str, role: UserRole, link: str, expires_hou
             </tr>
             <tr>
               <td style="padding:20px 32px;border-top:1px solid #e4ebf0;font-size:12px;line-height:1.6;color:#6c8192;">
-                If you didn't create a YatraLink account, you can safely ignore this email.
+                If you didn't create a YatraOne account, you can safely ignore this email.
               </td>
             </tr>
           </table>
@@ -128,7 +128,7 @@ def notification_email(
     text = (
         f'Hi {first_name},\n\n'
         + '\n\n'.join(paragraphs)
-        + f'\n\n{button_label}:\n{link}\n\n- The YatraLink team'
+        + f'\n\n{button_label}:\n{link}\n\n- The YatraOne team'
     )
     safe_link = escape(link, quote=True)
     body = ''.join(
@@ -143,7 +143,7 @@ def notification_email(
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:20px;border:1px solid #e4ebf0;overflow:hidden;">
             <tr>
               <td style="background:linear-gradient(135deg,#063c68,#0877c7);padding:28px 32px;">
-                <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.02em;">YatraLink</span>
+                <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.02em;">YatraOne</span>
               </td>
             </tr>
             <tr>

@@ -1,6 +1,6 @@
 """Read-only guide to places to stay, by destination.
 
-Static, sourced data like the explore catalog. YatraLink takes no bookings for these
+Static, sourced data like the explore catalog. YatraOne takes no bookings for these
 stays; the response carries the notice the UI shows next to them.
 """
 

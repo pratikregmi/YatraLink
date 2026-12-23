@@ -105,7 +105,7 @@ function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
           )}
 
           <button type="button" className="tourist-link-button admin-auth-back" onClick={() => navigate('/')}>
-            ← Back to YatraLink
+            ← Back to YatraOne
           </button>
         </div>
       </main>
@@ -134,7 +134,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
   }, [isAdmin, refresh])
 
   useEffect(() => {
-    document.title = 'Admin · YatraLink'
+    document.title = 'Admin · YatraOne'
   }, [])
 
   if (loading) return null
@@ -151,7 +151,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
       <section className="dashboard-header">
         <div>
           <span className="explore-eyebrow">Admin console</span>
-          <h1>YatraLink operations</h1>
+          <h1>YatraOne operations</h1>
           <p>Review guides and storytellers, manage accounts and moderate reviews and stories.</p>
         </div>
       </section>

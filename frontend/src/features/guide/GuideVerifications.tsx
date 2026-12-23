@@ -44,7 +44,7 @@ export function GuideVerifications({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="dashboard-panel">
       <p className="booking-note">
-        Travelers see how many checks the YatraLink team has approved, never the details you send. Each approved check raises your trust level.
+        Travelers see how many checks the YatraOne team has approved, never the details you send. Each approved check raises your trust level.
       </p>
       {error && <p className="explore-error" role="alert">{error}</p>}
       <div className="verification-grid">

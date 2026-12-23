@@ -1,4 +1,4 @@
-"""Business rules for traveler stories, YatraLink guides and blogger approval."""
+"""Business rules for traveler stories, YatraOne guides and blogger approval."""
 
 import re
 import secrets
@@ -86,7 +86,7 @@ class BlogService:
             messages = {
                 BloggerStatus.PENDING: 'Your storyteller account is waiting for admin approval. You can write once it is approved.',
                 BloggerStatus.REJECTED: 'Your storyteller account was not approved for publishing.',
-                BloggerStatus.SUSPENDED: 'Publishing is paused for your account. Contact YatraLink support.',
+                BloggerStatus.SUSPENDED: 'Publishing is paused for your account. Contact YatraOne support.',
             }
             raise ApplicationError(messages.get(profile.status, 'Your account cannot publish yet.'), 403)
         return profile

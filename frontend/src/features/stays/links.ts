@@ -1,7 +1,7 @@
 import { openInMapsUrl } from '../explore/map/geo'
 
 /**
- * Outside sites where travelers can compare prices and availability. YatraLink has no
+ * Outside sites where travelers can compare prices and availability. YatraOne has no
  * deal with either; these are plain search links that open in a new tab.
  */
 export function compareLinks(placeName: string) {

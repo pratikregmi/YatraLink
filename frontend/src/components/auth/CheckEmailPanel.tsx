@@ -10,17 +10,17 @@ type CheckEmailPanelProps = {
 
 const steps = {
   tourist: [
-    'Open the email from YatraLink',
+    'Open the email from YatraOne',
     'Click “Confirm my email”',
     'Log in and start exploring Nepal',
   ],
   guide: [
-    'Open the email from YatraLink',
+    'Open the email from YatraOne',
     'Click “Confirm email and continue”',
     'Log in and complete your guide profile',
   ],
   storyteller: [
-    'Open the email from YatraLink',
+    'Open the email from YatraOne',
     'Click the confirmation link',
     'Log in. You can write once an admin approves your account',
   ],

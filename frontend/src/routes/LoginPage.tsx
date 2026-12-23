@@ -43,7 +43,7 @@ export function LoginPage({ navigate }: LoginPageProps) {
       <div className="auth-route-card">
         <div className="auth-route-header">
           <span className="eyebrow">Welcome back</span>
-          <h1>Log in to YatraLink</h1>
+          <h1>Log in to YatraOne</h1>
         </div>
 
         <form className="auth-route-form" onSubmit={handleSubmit}>

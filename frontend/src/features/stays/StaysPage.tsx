@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { getApiErrorMessage } from '../../lib/api'
-import { PhotoCreditLine } from '../explore/PhotoCredit'
 import { destinationPhoto, photoByKey } from '../explore/photos'
 import { TouristShell } from '../explore/TouristShell'
 import { getStayGuide, type StayGuide } from './api'
@@ -123,7 +122,6 @@ export function StaysPage({ navigate, onRequireLogin }: StaysPageProps) {
             </dl>
           )}
         </div>
-        {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark stays-hero-credit" />}
       </section>
 
       <div className="stays-finder">

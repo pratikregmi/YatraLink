@@ -1,6 +1,6 @@
-"""YatraLink must-visit place guides.
+"""YatraOne must-visit place guides.
 
-Editorial guides written by YatraLink, not traveler stories. Content rules match the
+Editorial guides written by YatraOne, not traveler stories. Content rules match the
 explore catalog: well-established facts only. No prices, fees, ratings, visitor numbers
 or claims about current conditions; readers are told to check permits, fees and
 conditions before they travel.
@@ -259,6 +259,51 @@ The site is large and quiet. Cycling or a rickshaw is a pleasant way to move bet
 
 ## When to go
 October to March is the most comfortable time. Buddha Jayanti, the Buddha’s birthday, brings pilgrims and celebrations in spring.""",
+    ),
+    GuideContent(
+        slug='guide-bhaktapur-evening',
+        title='An evening in Bhaktapur: Taumadhi Square and the Nyatapola',
+        excerpt='Stay after the day visitors leave, when the temple steps fill with locals and the potters finish their work.',
+        destination_slug='bhaktapur',
+        place_slug='nyatapola-temple',
+        photos=('nyatapola-temple', 'pottery-square', 'food-juju-dhau'),
+        body="""Most visitors see Bhaktapur in the middle of the day. Late afternoon and early evening show a quieter, more local side of the old city.
+
+## Taumadhi Square
+The Nyatapola Temple rises five tiers above Taumadhi Square. It was built in the early 18th century during the reign of King Bhupatindra Malla, and pairs of stone guardians line the stairway up to it. In the evening the temple steps become a meeting place, and the neighbouring Bhairavnath Temple is busy with worshippers.
+
+## Pottery Square
+A short walk away, potters work at their wheels and dry rows of clay pots in the open. Late in the day you can watch the last pieces being shaped and stacked for firing.
+
+## Something sweet
+Before you leave, try juju dhau, Bhaktapur’s famous sweet curd, served in a small clay pot.
+
+## Good to know
+- Foreign visitors pay an entry fee to the old town. Keep your ticket, as it may be checked again.
+- The lanes are mostly closed to traffic, so plan to walk between the squares.
+- Be respectful around active temples, and ask before photographing people at worship.""",
+    ),
+    GuideContent(
+        slug='guide-phewa-lake-morning',
+        title='A morning on Phewa Lake: boats, Tal Barahi and mountain reflections',
+        excerpt='Head out early, when the water is still and the Annapurna range is most likely to be clear.',
+        destination_slug='pokhara',
+        place_slug='phewa-lake',
+        photos=('pokhara', 'tal-barahi-temple', 'world-peace-pagoda'),
+        body="""Phewa Lake is at its calmest early in the morning. On clear days, Machapuchare and the Annapurna range stand above the far shore, and on still water you may see them reflected in the lake.
+
+## On the water
+Wooden rowing boats wait along the Lakeside shore, and you can hire one with or without a boatman. A short row takes you to the island temple of Tal Barahi, dedicated to the goddess Barahi.
+
+## Up to the Peace Pagoda
+From the southern shore, a path climbs through the forest to the World Peace Pagoda, a white Buddhist stupa with wide views over the lake, the city and, on clear days, the mountains.
+
+## When to go
+Autumn (October to November) and spring (March to May) usually bring the clearest mornings. Clouds often hide the peaks in the summer monsoon.
+
+## Good to know
+- Wear a life jacket on the boat.
+- Clouds often build by late morning, so go early for the best chance of a view.""",
     ),
 )
 

@@ -239,7 +239,7 @@ export function TouristAuth({
                 aria-invalid={Boolean(fieldErrors.consent_given)}
                 aria-describedby={fieldErrors.consent_given ? 'auth-consent-error' : undefined}
               />
-              <span>I agree to the YatraLink terms and privacy policy.</span>
+              <span>I agree to the YatraOne terms and privacy policy.</span>
             </label>
             {fieldErrors.consent_given && <span id="auth-consent-error" className="auth-field-error">{fieldErrors.consent_given}</span>}
           </>

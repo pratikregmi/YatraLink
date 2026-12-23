@@ -146,7 +146,7 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
     <main className="provider-onboarding-shell">
       <section className="provider-onboarding-card" aria-labelledby="provider-onboarding-title">
         <div className="provider-onboarding-header">
-          <span className="provider-kicker">YatraLink providers</span>
+          <span className="provider-kicker">YatraOne providers</span>
           <h1 id="provider-onboarding-title">Become a provider</h1>
           <p>Build a profile travelers can trust, one clear step at a time.</p>
         </div>
@@ -280,7 +280,7 @@ export default function ProviderOnboarding({ navigate, onComplete }: OnboardingP
                 <p>
                   {selectedCategory?.label} · {form.years_experience} years experience · {form.languages.join(', ')}
                 </p>
-                <p>Your profile is reviewed by the YatraLink team before travelers can see it.</p>
+                <p>Your profile is reviewed by the YatraOne team before travelers can see it.</p>
               </div>
             </div>
           </div>

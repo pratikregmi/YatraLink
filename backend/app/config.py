@@ -71,8 +71,8 @@ class Settings(BaseSettings):
     # Mail delivery: 'console' prints emails to the server log (development),
     # 'smtp' sends real email, 'memory' keeps them in-process (tests).
     mail_backend: str = Field(default='console', validation_alias='MAIL_BACKEND')
-    mail_from_email: str = Field(default='no-reply@yatralink.local', validation_alias='MAIL_FROM_EMAIL')
-    mail_from_name: str = Field(default='YatraLink', validation_alias='MAIL_FROM_NAME')
+    mail_from_email: str = Field(default='no-reply@yatraone.local', validation_alias='MAIL_FROM_EMAIL')
+    mail_from_name: str = Field(default='YatraOne', validation_alias='MAIL_FROM_NAME')
     smtp_host: str | None = Field(default=None, validation_alias='SMTP_HOST')
     smtp_port: int = Field(default=587, validation_alias='SMTP_PORT')
     smtp_username: str | None = Field(default=None, validation_alias='SMTP_USERNAME')

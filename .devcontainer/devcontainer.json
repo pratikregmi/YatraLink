@@ -1,5 +1,5 @@
 {
-  "name": "YatraLink",
+  "name": "YatraOne",
   "build": {
     "dockerfile": "Dockerfile"
   },

@@ -39,12 +39,6 @@
   line-height: 1.6;
 }
 
-.food-hero-credit {
-  position: absolute;
-  right: 18px;
-  bottom: 12px;
-}
-
 .food-filters {
   display: grid;
   gap: 14px;
@@ -317,12 +311,6 @@
   font-size: 12px;
 }
 
-.dish-card-credit {
-  margin-top: 4px;
-  color: #8296a8;
-  font-size: 11px;
-}
-
 .dish-card--compact .dish-card-body {
   padding: 14px 16px 16px;
 }
@@ -455,11 +443,6 @@
     justify-content: flex-end;
     min-height: 260px;
     padding: 28px 22px 18px;
-  }
-
-  .food-hero-credit {
-    position: static;
-    margin-top: 16px;
   }
 
   .taste-strip-heading {

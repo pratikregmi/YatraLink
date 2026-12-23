@@ -217,7 +217,7 @@ function App() {
       return (
         <div className="auth-route-shell">
           <div className="auth-route-card">
-            <span className="eyebrow">YatraLink</span>
+            <span className="eyebrow">YatraOne</span>
             <h1>Loading your profile...</h1>
           </div>
         </div>
@@ -236,7 +236,7 @@ function App() {
       return (
         <div className="auth-route-shell">
           <div className="auth-route-card">
-            <span className="eyebrow">YatraLink</span>
+            <span className="eyebrow">YatraOne</span>
             <h1>Loading your profile...</h1>
           </div>
         </div>
@@ -250,7 +250,7 @@ function App() {
             <span className="eyebrow">Traveler account</span>
             <h1>Guide profiles need a guide account</h1>
             <p>
-              You’re signed in as a traveler. To offer services on YatraLink, sign up separately as a local guide
+              You’re signed in as a traveler. To offer services on YatraOne, sign up separately as a local guide
               with a different email address.
             </p>
             <button type="button" className="primary-button" onClick={() => navigate('/explore')}>
@@ -426,7 +426,7 @@ function App() {
 
           <div className="intro-right">
             <p>
-              YatraLink connects travelers with local people and services across Nepal.
+              YatraOne connects travelers with local people and services across Nepal.
               From finding a guide in Kathmandu to discovering the trails of the Himalayas,
               everything you need for your journey is in one place.
             </p>
@@ -463,7 +463,7 @@ function App() {
             </div>
 
             <p>
-              From your first step in Kathmandu to the trails of the Himalayas, YatraLink helps
+              From your first step in Kathmandu to the trails of the Himalayas, YatraOne helps
               you find the people and services that make your journey better.
             </p>
           </div>
@@ -555,12 +555,12 @@ function App() {
               </div>
 
               <div className="nearby-card">
-                <div className="guide-avatar">S</div>
+                <div className="guide-avatar">🧭</div>
                 <div className="guide-info">
-                  <strong>Sample profile</strong>
-                  <span>Guide · English</span>
+                  <strong>Local guides near you</strong>
+                  <span>Guides · porters · drivers</span>
                 </div>
-                <div className="available">Example</div>
+                <div className="available">Browse</div>
               </div>
             </div>
           </div>
@@ -580,7 +580,7 @@ function App() {
             </div>
 
             <p>
-              YatraLink is designed to make discovering local services simpler and more personal.
+              YatraOne is designed to make discovering local services simpler and more personal.
               Verification badges show only what has actually been checked.
             </p>
           </div>
@@ -665,7 +665,7 @@ function App() {
           </div>
 
           <div className="footer-column">
-            <strong>YatraLink</strong>
+            <strong>YatraOne</strong>
             <a href="#about">About</a>
             {!isTourist && (
               <a
@@ -690,7 +690,7 @@ function App() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 YatraLink. All rights reserved.</span>
+          <span>© 2026 YatraOne. All rights reserved.</span>
           <span className="footer-bottom-end">
             Nepal · Built for the world
             <a

@@ -113,7 +113,7 @@ export function VerifyEmailPage({ navigate }: VerifyEmailPageProps) {
   return (
     <div className="verify-shell">
       <a className="verify-brand" href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>
-        YatraLink
+        YatraOne
       </a>
 
       <main className="verify-card" aria-live="polite">
@@ -147,7 +147,7 @@ export function VerifyEmailPage({ navigate }: VerifyEmailPageProps) {
                 ? 'Log in as Local Guide'
                 : state.result.role === 'BLOGGER'
                   ? 'Log in as Storyteller'
-                  : 'Log in to YatraLink'}
+                  : 'Log in to YatraOne'}
               <span aria-hidden="true">→</span>
             </button>
           </>

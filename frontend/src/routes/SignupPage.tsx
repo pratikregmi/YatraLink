@@ -80,7 +80,7 @@ export function SignupPage({ navigate }: SignupPageProps) {
               onChange={(event) => setForm((current) => ({ ...current, consent_given: event.target.checked }))}
               required
             />
-            <span>I agree to the YatraLink terms and privacy policy.</span>
+            <span>I agree to the YatraOne terms and privacy policy.</span>
           </label>
 
           <label>

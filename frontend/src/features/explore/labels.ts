@@ -12,9 +12,9 @@ export const CATEGORY_LABELS: Record<ProviderCategory, string> = {
 // Wording mirrors the backend rule: the level counts approved verification records only.
 export const TRUST_LABELS: Record<TrustLevel, { label: string; detail: string }> = {
   unverified: { label: 'Not yet verified', detail: 'No verification checks have been approved for this profile yet.' },
-  basic: { label: '1 check approved', detail: 'One verification check has been approved by the YatraLink team.' },
-  medium: { label: '2+ checks approved', detail: 'Two or more verification checks have been approved by the YatraLink team.' },
-  high: { label: '4+ checks approved', detail: 'Four or more verification checks have been approved by the YatraLink team.' },
+  basic: { label: '1 check approved', detail: 'One verification check has been approved by the YatraOne team.' },
+  medium: { label: '2+ checks approved', detail: 'Two or more verification checks have been approved by the YatraOne team.' },
+  high: { label: '4+ checks approved', detail: 'Four or more verification checks have been approved by the YatraOne team.' },
 }
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {

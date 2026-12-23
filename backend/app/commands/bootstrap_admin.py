@@ -15,7 +15,7 @@ from app.models import User, UserRole
 def main() -> int:
     email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
     password = os.environ.get('ADMIN_PASSWORD', '')
-    full_name = os.environ.get('ADMIN_FULL_NAME', 'YatraLink Administrator').strip()
+    full_name = os.environ.get('ADMIN_FULL_NAME', 'YatraOne Administrator').strip()
 
     if not email or not password:
         print('ADMIN_EMAIL and ADMIN_PASSWORD are required.', file=sys.stderr)
@@ -36,7 +36,7 @@ def main() -> int:
 
         db.add(
             User(
-                full_name=full_name or 'YatraLink Administrator',
+                full_name=full_name or 'YatraOne Administrator',
                 email=email,
                 password_hash=hash_password(password),
                 role=UserRole.ADMIN,

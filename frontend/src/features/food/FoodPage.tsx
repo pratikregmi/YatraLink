@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { getFoodGuide, listDestinations, type DestinationSummary, type FoodGuide } from '../explore/api'
-import { PhotoCreditLine } from '../explore/PhotoCredit'
 import { photoByKey } from '../explore/photos'
 import { TouristShell } from '../explore/TouristShell'
 import { DishCard } from './DishCard'
@@ -84,7 +83,6 @@ export function FoodPage({ navigate, onRequireLogin }: FoodPageProps) {
             mountains: what to eat in Nepal, and where it’s common.
           </p>
         </div>
-        {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark food-hero-credit" />}
       </section>
 
       <div className="food-filters">
@@ -158,7 +156,7 @@ export function FoodPage({ navigate, onRequireLogin }: FoodPageProps) {
             </button>
           )}
           <p className="food-note">
-            We describe dishes, not restaurants: YatraLink doesn’t rank or recommend places to eat. Ask your
+            We describe dishes, not restaurants: YatraOne doesn’t rank or recommend places to eat. Ask your
             guide or host where locals go.
           </p>
         </>

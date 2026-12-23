@@ -1,5 +1,4 @@
 import type { Dish } from '../explore/api'
-import { PhotoCreditLine } from '../explore/PhotoCredit'
 import { photoByKey } from '../explore/photos'
 import { CATEGORY_ICON, DIET_LABEL } from './dishMeta'
 import './food.css'
@@ -56,7 +55,6 @@ export function DishCard({ dish, navigate, compact = false, highlight = false }:
             </div>
           )}
         </div>
-        {!compact && photo && <PhotoCreditLine photo={photo} className="dish-card-credit" />}
       </div>
     </article>
   )

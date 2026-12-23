@@ -9,10 +9,11 @@ from app.config import get_settings
 from app.database import SessionLocal
 from app.features.blogs.guides_content import GUIDES
 from app.features.blogs.media_storage import parse_range, sniff
-from app.features.blogs.seeding import attach_sample_video, seed_sample_bloggers, sync_guides
+from app.features.blogs import seeding
+from app.features.blogs.seeding import attach_guide_video, seed_sample_bloggers, sync_guides
 from app.infrastructure.mail.mailer import MemoryMailer
 from app.main import app
-from app.models import BlogMediaKind, User
+from app.models import BlogMediaKind, BlogPost, BlogPostKind, BlogPostStatus, User
 from tests.test_admin_and_guides import PASSWORD, admin_headers, session
 
 client = TestClient(app)
@@ -255,16 +256,15 @@ def test_guides_sync_is_repeatable_and_public() -> None:
     assert {item['slug'] for item in search['items']} >= {'guide-swayambhunath', 'guide-boudhanath'}
 
 
-def test_sample_bloggers_are_labelled_and_development_only(monkeypatch) -> None:
+def test_test_storytellers_publish_nothing_and_are_development_only(monkeypatch) -> None:
     db = SessionLocal()
     try:
         created = seed_sample_bloggers(db)
         assert len(created) == 4
         assert seed_sample_bloggers(db) == []
-        assert attach_sample_video(db) is True
-        assert attach_sample_video(db) is False  # only once
         users = db.query(User).filter(User.email.in_(created)).all()
         assert all(user.email.endswith('@example.com') for user in users)
+        assert db.query(BlogPost).filter(BlogPost.author_user_id.in_([user.id for user in users])).count() == 0
         monkeypatch.setattr(get_settings(), 'environment', 'production')
         with pytest.raises(RuntimeError):
             seed_sample_bloggers(db)
@@ -272,16 +272,59 @@ def test_sample_bloggers_are_labelled_and_development_only(monkeypatch) -> None:
         db.close()
 
     stories = client.get('/api/v1/blogs', params={'kind': 'story', 'limit': 60}).json()['items']
-    samples = [item for item in stories if item['is_sample']]
-    assert len(samples) == 2
-    bhaktapur = next(item for item in samples if item['destination_slug'] == 'bhaktapur')
-    detail = client.get(f"/api/v1/blogs/posts/{bhaktapur['slug']}").json()
-    video = next(item for item in detail['media'] if item['kind'] == 'video')
-    assert 'CC BY-SA' in video['caption']
-    assert client.get(video['url'], headers={'Range': 'bytes=0-15'}).status_code == 206
+    assert not [item for item in stories if item['is_sample']]
     admin = client.get('/api/v1/admin/blogs/bloggers', headers=admin_headers()).json()
-    sample_rows = [row for row in admin if row['is_sample'] and row['email'] in created]
-    assert sorted(row['status'] for row in sample_rows) == ['approved', 'approved', 'pending', 'pending']
+    rows = [row for row in admin if row['email'] in created]
+    assert sorted(row['status'] for row in rows) == ['approved', 'approved', 'pending', 'pending']
+
+
+def test_bhaktapur_guide_gets_the_clip_once() -> None:
+    admin_headers()  # makes sure an admin exists to own the clip
+    db = SessionLocal()
+    try:
+        sync_guides(db)
+        attach_guide_video(db)
+        assert attach_guide_video(db) is False  # only once
+    finally:
+        db.close()
+    detail = client.get('/api/v1/blogs/posts/guide-bhaktapur-evening').json()
+    assert detail['kind'] == 'guide'
+    videos = [item for item in detail['media'] if item['kind'] == 'video']
+    assert len(videos) == 1
+    assert 'CC BY' not in (videos[0]['caption'] or '')
+    assert client.get(videos[0]['url'], headers={'Range': 'bytes=0-15'}).status_code == 206
+
+
+def test_old_placeholder_story_becomes_a_guide_in_place(monkeypatch) -> None:
+    _, user_id, _ = approved_blogger('Old Placeholder')
+    slug = f'guide-adopted-{uuid4().hex[:8]}'
+    monkeypatch.setitem(seeding.FORMER_SAMPLE_GUIDES, 'kathmandu', slug)
+    db = SessionLocal()
+    try:
+        post = BlogPost(
+            slug=f'sample-kathmandu-{user_id}',
+            kind=BlogPostKind.STORY,
+            title='Placeholder',
+            body='Placeholder body',
+            destination_slug='kathmandu',
+            author_user_id=user_id,
+            status=BlogPostStatus.PUBLISHED,
+            is_hidden=False,
+            is_sample=True,
+        )
+        db.add(post)
+        db.commit()
+        post_id = post.id
+        assert seeding.adopt_former_samples(db) == 1
+        db.commit()
+        db.expire_all()
+        adopted = db.get(BlogPost, post_id)
+        assert (adopted.slug, adopted.kind, adopted.author_user_id, adopted.is_sample) == (
+            slug, BlogPostKind.GUIDE, None, False,
+        )
+        assert seeding.adopt_former_samples(db) == 0
+    finally:
+        db.close()
 
 
 def test_media_helpers() -> None:

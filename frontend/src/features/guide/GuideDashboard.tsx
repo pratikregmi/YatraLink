@@ -24,7 +24,7 @@ const STATUS_BANNERS: Record<string, { tone: string; title: string; text: string
   pending: {
     tone: 'pending',
     title: 'Your profile is waiting for review',
-    text: 'The YatraLink team reviews every guide before travelers can see them. You’ll get an email when it’s approved.',
+    text: 'The YatraOne team reviews every guide before travelers can see them. You’ll get an email when it’s approved.',
   },
   approved: {
     tone: 'approved',
@@ -39,7 +39,7 @@ const STATUS_BANNERS: Record<string, { tone: string; title: string; text: string
   suspended: {
     tone: 'rejected',
     title: 'Your profile is paused',
-    text: 'Travelers can’t see you right now. Contact YatraLink support for details.',
+    text: 'Travelers can’t see you right now. Contact YatraOne support for details.',
   },
 }
 

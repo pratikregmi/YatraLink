@@ -43,7 +43,7 @@ export type StayArea = {
 }
 
 export type StayGuide = {
-  /** Shown next to every list of stays: how they were sourced, and that YatraLink takes no bookings. */
+  /** Shown next to every list of stays: how they were sourced, and that YatraOne takes no bookings. */
   notice: string
   kinds: { key: StayKind; label: string; count: number }[]
   destinations: { slug: string; name: string; kind: string; count: number }[]

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
-import { PhotoCreditLine } from '../explore/PhotoCredit'
 import { TouristShell } from '../explore/TouristShell'
 import { getBlogPost, listBlogPosts, type BlogPostDetail, type BlogPostSummary } from './api'
 import { BlogBody } from './BlogBody'
@@ -31,7 +30,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
       .then((data) => {
         if (!active) return
         setPost(data)
-        document.title = `${data.title} · YatraLink stories`
+        document.title = `${data.title} · YatraOne stories`
         if (data.destination_slug) {
           listBlogPosts({ destination: data.destination_slug, limit: 4 })
             .then((list) => active && setRelated(list.items.filter((item) => item.id !== data.id).slice(0, 3)))
@@ -90,20 +89,13 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
               <KindBadge post={post} />
               <h1>{post.title}</h1>
               <div className="blog-hero-meta">
-                <span>{post.author ? `By ${post.author.full_name}` : 'By the YatraLink team'}</span>
+                <span>{post.author ? `By ${post.author.full_name}` : 'By the YatraOne team'}</span>
                 {post.published_at && <span>{storyDate(post.published_at)}</span>}
                 <span>{post.reading_minutes} min read</span>
                 {post.destination_name && <span>📍 {post.place_name ?? post.destination_name}</span>}
               </div>
             </div>
-            {cover?.type === 'photo' && <PhotoCreditLine photo={cover.photo} className="photo-credit--on-dark blog-hero-credit" />}
           </header>
-
-          {post.is_sample && (
-            <p className="blog-sample-note" role="note">
-              This is a sample post created to test YatraLink. It is not a real traveler’s experience.
-            </p>
-          )}
 
           <div className="blog-article-layout">
             <div className="blog-article-main">
@@ -129,9 +121,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
                     {galleryPhotos.map((photo) => (
                       <figure key={photo.key} className="blog-gallery-item">
                         <img src={photo.src} alt={photo.caption} loading="lazy" decoding="async" />
-                        <figcaption>
-                          <PhotoCreditLine photo={photo} className="blog-gallery-credit" />
-                        </figcaption>
+                        <figcaption>{photo.caption}</figcaption>
                       </figure>
                     ))}
                   </div>
@@ -164,7 +154,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
                   <span className="blog-author-avatar blog-author-avatar--brand" aria-hidden="true">Y</span>
                   <div>
                     <span className="blog-aside-label">Written by</span>
-                    <strong>The YatraLink team</strong>
+                    <strong>The YatraOne team</strong>
                     <small>Must-visit place guide</small>
                   </div>
                 </div>

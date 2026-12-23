@@ -37,7 +37,7 @@ export function GuideCard({ guide, highlightLanguage, onOpen }: GuideCardProps) 
       <div className="guide-card-top">
         <span className="guide-card-avatar" aria-hidden="true">{initials(guide.full_name)}</span>
         <div className="guide-card-heading">
-          <h3>{guide.full_name || 'YatraLink guide'}</h3>
+          <h3>{guide.full_name || 'YatraOne guide'}</h3>
           <span>
             {CATEGORY_LABELS[guide.category]} · {guide.years_experience} yr{guide.years_experience === 1 ? '' : 's'} experience
           </span>

@@ -80,7 +80,7 @@ class NotificationService:
                 recipient=tourist.email,
                 content=notification_email(
                     full_name=tourist.full_name,
-                    subject=f'{headline} · YatraLink',
+                    subject=f'{headline} · YatraOne',
                     headline=headline,
                     paragraphs=paragraphs,
                     button_label='Open My trips',
@@ -113,7 +113,7 @@ class NotificationService:
             ),
             ProviderStatus.SUSPENDED: (
                 'Your guide profile is paused',
-                ['Your profile is currently hidden from travelers. Contact YatraLink support for details.'],
+                ['Your profile is currently hidden from travelers. Contact YatraOne support for details.'],
             ),
         }
         if provider.status not in copy:
@@ -123,7 +123,7 @@ class NotificationService:
             recipient=guide.email,
             content=notification_email(
                 full_name=guide.full_name,
-                subject=f'{headline} · YatraLink',
+                subject=f'{headline} · YatraOne',
                 headline=headline,
                 paragraphs=paragraphs,
                 button_label='Open your dashboard',
@@ -140,11 +140,11 @@ class NotificationService:
             ),
             BloggerStatus.REJECTED: (
                 'Your storyteller account was not approved',
-                ['Your account was not approved for publishing. Contact YatraLink support if you think this is a mistake.'],
+                ['Your account was not approved for publishing. Contact YatraOne support if you think this is a mistake.'],
             ),
             BloggerStatus.SUSPENDED: (
                 'Your stories are paused',
-                ['Your stories are currently hidden and publishing is paused. Contact YatraLink support for details.'],
+                ['Your stories are currently hidden and publishing is paused. Contact YatraOne support for details.'],
             ),
         }
         if writer is None or profile.status not in copy:
@@ -154,7 +154,7 @@ class NotificationService:
             recipient=writer.email,
             content=notification_email(
                 full_name=writer.full_name,
-                subject=f'{headline} · YatraLink',
+                subject=f'{headline} · YatraOne',
                 headline=headline,
                 paragraphs=paragraphs,
                 button_label='Open your stories',

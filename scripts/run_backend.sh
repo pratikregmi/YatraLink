@@ -15,7 +15,7 @@ if [[ -n "$listener_pids" ]]; then
     command_line="$(ps -p "$pid" -o command= 2>/dev/null || true)"
 
     if [[ "$command_line" == *"uvicorn"* && "$command_line" == *"app.main:app"* && "$command_line" == *"--port $PORT"* ]]; then
-      echo "Stopping existing YatraLink backend process $pid on port $PORT"
+      echo "Stopping existing YatraOne backend process $pid on port $PORT"
       kill "$pid" 2>/dev/null || true
     else
       echo "Port $PORT is already used by an unrelated process:"
@@ -34,10 +34,10 @@ if [[ -n "$listener_pids" ]]; then
 fi
 
 if lsof -tiTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "YatraLink backend did not release port $PORT. Check it with:"
+  echo "YatraOne backend did not release port $PORT. Check it with:"
   echo "  lsof -nP -iTCP:$PORT -sTCP:LISTEN"
   exit 1
 fi
 
-echo "Starting YatraLink backend on port $PORT"
+echo "Starting YatraOne backend on port $PORT"
 exec python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port "$PORT"

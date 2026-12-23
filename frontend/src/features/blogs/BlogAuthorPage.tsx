@@ -24,7 +24,7 @@ export function BlogAuthorPage({ userId, navigate, onRequireLogin }: BlogAuthorP
       .then((data) => {
         if (!active) return
         setAuthor(data)
-        document.title = `${data.full_name} · YatraLink stories`
+        document.title = `${data.full_name} · YatraOne stories`
       })
       .catch((loadError) => {
         if (!active) return

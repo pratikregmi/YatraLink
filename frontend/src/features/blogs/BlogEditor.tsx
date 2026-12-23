@@ -67,7 +67,7 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
   const isBlogger = user?.role === 'BLOGGER'
 
   useEffect(() => {
-    document.title = `${postId ? 'Edit story' : 'Write a story'} · YatraLink`
+    document.title = `${postId ? 'Edit story' : 'Write a story'} · YatraOne`
     if (!isBlogger) return
     let active = true
     listDestinations().then((data) => active && setDestinations(data)).catch(() => undefined)

@@ -27,7 +27,7 @@ export function TouristShell({ navigate, onRequireLogin, active = 'none', childr
         <Logo onClick={() => go('/')} />
         <span>Travel details are general guidance. Check current conditions, permits and fees before you go.</span>
         <span className="tourist-footer-end">
-          © 2026 YatraLink
+          © 2026 YatraOne
           <button type="button" className="tourist-staff-link" onClick={() => go('/credits')}>
             Photo credits
           </button>

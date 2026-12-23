@@ -281,7 +281,7 @@ class AuthService:
             ),
         )
         self.db.commit()
-        self.mailer.send(recipient=user.email, subject='Reset your YatraLink password', body=f'/api/v1/auth/password-reset/confirm?token={raw_token}')
+        self.mailer.send(recipient=user.email, subject='Reset your YatraOne password', body=f'/api/v1/auth/password-reset/confirm?token={raw_token}')
         return raw_token
 
     def reset_password(self, raw_token: str, password: str, password_confirmation: str) -> None:

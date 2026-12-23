@@ -33,12 +33,12 @@ const STATUS_COPY: Record<BloggerProfile['status'], { title: string; text: strin
   },
   rejected: {
     title: 'Your account was not approved',
-    text: 'Your storyteller account was not approved for publishing. Contact YatraLink support if you think this is a mistake.',
+    text: 'Your storyteller account was not approved for publishing. Contact YatraOne support if you think this is a mistake.',
     tone: 'bad',
   },
   suspended: {
     title: 'Publishing is paused',
-    text: 'Your stories are hidden from the public for now. Contact YatraLink support for details.',
+    text: 'Your stories are hidden from the public for now. Contact YatraOne support for details.',
     tone: 'bad',
   },
 }
@@ -67,7 +67,7 @@ export function BloggerDashboard({ navigate, onRequireLogin }: BloggerDashboardP
   }, [])
 
   useEffect(() => {
-    document.title = 'My stories · YatraLink'
+    document.title = 'My stories · YatraOne'
     if (isBlogger) load()
   }, [isBlogger, load])
 

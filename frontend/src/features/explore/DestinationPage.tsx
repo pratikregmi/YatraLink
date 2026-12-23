@@ -10,7 +10,6 @@ import { DestinationMap } from './map/DestinationMap'
 import { directionsUrl, distanceFrom, formatDistance } from './map/geo'
 import './map/map.css'
 import { useUserLocation } from './map/useUserLocation'
-import { PhotoCreditLine } from './PhotoCredit'
 import { destinationPhoto, placePhoto } from './photos'
 import { TouristShell } from './TouristShell'
 import { RideDialog } from '../rides/RideDialog'
@@ -57,7 +56,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
       .then((data) => {
         if (!active) return
         setDestination(data)
-        document.title = `${data.name} · Explore Nepal · YatraLink`
+        document.title = `${data.name} · Explore Nepal · YatraOne`
       })
       .catch((loadError) => {
         if (!active) return
@@ -164,7 +163,6 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                 {destination.stay_count > 0 ? ` · ${destination.stay_count} listed` : ''} ↓
               </a>
             </div>
-            {heroPhoto && <PhotoCreditLine photo={heroPhoto} className="photo-credit--on-dark destination-hero-credit" />}
           </section>
 
           <DestinationMap
@@ -367,7 +365,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                   No approved guides {language ? `who speak ${language} ` : ''}cover {destination.name} yet.
                 </strong>
                 <p>
-                  YatraLink is new and guides are joining. {language ? 'Try “Any language”, or check back soon.' : 'Check back soon.'}
+                  YatraOne is new and guides are joining. {language ? 'Try “Any language”, or check back soon.' : 'Check back soon.'}
                 </p>
                 {language && (
                   <button type="button" className="explore-chip" onClick={() => chooseLanguage('')}>Show all languages</button>

@@ -60,7 +60,7 @@ class BloggerStatus(str, Enum):
 
 class BlogPostKind(str, Enum):
     STORY = 'story'  # written by an approved blogger
-    GUIDE = 'guide'  # a YatraLink must-visit place guide
+    GUIDE = 'guide'  # a YatraOne must-visit place guide
 
 
 class BlogPostStatus(str, Enum):
@@ -434,7 +434,7 @@ class BlogPost(Base):
     body = Column(Text, nullable=False, default='')
     destination_slug = Column(String(80), nullable=True, index=True)
     place_slug = Column(String(80), nullable=True)
-    # Null for YatraLink guides; set for blogger stories.
+    # Null for YatraOne guides; set for blogger stories.
     author_user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=True, index=True)
     status = Column(_value_enum(BlogPostStatus), nullable=False, default=BlogPostStatus.DRAFT, index=True)
     is_hidden = Column(Boolean, nullable=False, default=False)

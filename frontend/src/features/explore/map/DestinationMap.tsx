@@ -118,7 +118,7 @@ export function DestinationMap({ destination, selected, onSelect, userLocation, 
           })}
         </div>
         <small className="destination-map-privacy">
-          Your location is only used in this browser to measure distance. YatraLink doesn’t save it.
+          Your location is only used in this browser to measure distance. YatraOne doesn’t save it.
         </small>
       </div>
     </section>

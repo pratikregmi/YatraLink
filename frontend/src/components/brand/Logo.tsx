@@ -27,7 +27,7 @@ export function Logo({ variant = DEFAULT_LOGO_VARIANT, tone = 'default', onClick
         <span className="brand-logo-tile-mark" aria-hidden="true">Y</span>
       )}
       <span className="brand-logo-text">
-        Yatra<span>Link</span>
+        Yatra<span>One</span>
       </span>
     </>
   )
@@ -36,7 +36,7 @@ export function Logo({ variant = DEFAULT_LOGO_VARIANT, tone = 'default', onClick
     <a
       href="/"
       className={classes}
-      aria-label="YatraLink home"
+      aria-label="YatraOne home"
       onClick={(event) => {
         if (!onClick) return
         event.preventDefault()

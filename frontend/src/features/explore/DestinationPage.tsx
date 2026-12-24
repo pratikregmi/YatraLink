@@ -16,6 +16,7 @@ import { RideDialog } from '../rides/RideDialog'
 import { DishCard } from '../food/DishCard'
 import { DestinationHighlights } from './DestinationHighlights'
 import { DestinationStays } from '../stays/DestinationStays'
+import { CultureStrip } from '../cultures/CultureStrip'
 import { TrekRoutePanel } from '../stays/TrekRoutePanel'
 
 type DestinationPageProps = {
@@ -307,6 +308,8 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                   </button>
                 </section>
               )}
+
+              <CultureStrip destinationSlug={destination.slug} destinationName={destination.name} navigate={navigate} />
             </div>
 
             <aside className="destination-facts">

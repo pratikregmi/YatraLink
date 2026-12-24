@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { Logo } from '../brand/Logo'
 import './site-header.css'
 
-export type HeaderSection = 'home' | 'explore' | 'stays' | 'rentals' | 'food' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'none'
+export type HeaderSection = 'home' | 'explore' | 'stays' | 'rentals' | 'food' | 'cultures' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'none'
 
 type SiteHeaderProps = {
   navigate: (path: string) => void
@@ -29,6 +29,7 @@ export function SiteHeader({ navigate, active = 'none', onGetStarted, placement 
     { label: 'Stays', section: 'stays', path: '/stays' },
     { label: 'Rentals', section: 'rentals', path: '/rentals' },
     { label: 'Food', section: 'food', path: '/food' },
+    { label: 'Culture', section: 'cultures', path: '/cultures' },
     { label: 'Stories', section: 'blogs', path: '/blogs' },
     ...(role === 'TOURIST'
       ? [{ label: 'My trips', section: 'trips' as const, path: '/trips' }]

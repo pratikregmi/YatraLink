@@ -11,6 +11,8 @@ import { BloggerDashboard } from './features/blogs/BloggerDashboard'
 import { BlogPostPage } from './features/blogs/BlogPostPage'
 import { BlogsPage } from './features/blogs/BlogsPage'
 import { StoriesStrip } from './features/blogs/StoriesStrip'
+import { CommunityPage } from './features/cultures/CommunityPage'
+import { CulturesPage } from './features/cultures/CulturesPage'
 import { FoodPage } from './features/food/FoodPage'
 import { TasteStrip } from './features/food/TasteStrip'
 import { StaysPage } from './features/stays/StaysPage'
@@ -76,8 +78,8 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays']
-const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/']
 
 function isLandingPath(pathname: string) {
   return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
@@ -211,6 +213,7 @@ function App() {
   const guideRoute = path.match(/^\/guides\/(\d+)\/?$/)
   const blogAuthorRoute = path.match(/^\/blogs\/authors\/(\d+)\/?$/)
   const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
+  const cultureRoute = path.match(/^\/cultures\/([a-z0-9-]+)\/?$/)
   const blogEditRoute = path.match(/^\/blogger\/posts\/(\d+)\/?$/)
 
   if (path === '/account') {
@@ -317,6 +320,14 @@ function App() {
 
   if (path === '/rentals') {
     return <RentalsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/cultures') {
+    return <CulturesPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (cultureRoute) {
+    return <CommunityPage key={cultureRoute[1]} slug={cultureRoute[1]} navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/food') {

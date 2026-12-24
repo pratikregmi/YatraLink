@@ -10,9 +10,9 @@ trust labels come only from approved verification records.
 
 import sys
 
-from app.database import SessionLocal
-from app.application.services.provider_service import PLACEHOLDER_BIO
-from app.models import Provider, ProviderStatus, User
+from app.adapters.persistence.database import SessionLocal
+from app.features.providers.service import PLACEHOLDER_BIO
+from app.domain.models import Provider, ProviderStatus, User
 
 ACTIONS = {
     'approve': ProviderStatus.APPROVED,

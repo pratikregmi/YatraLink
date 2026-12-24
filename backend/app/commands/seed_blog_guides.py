@@ -7,7 +7,7 @@ the Bhaktapur evening guide once an admin account exists.
     python -m app.commands.seed_blog_guides
 """
 
-from app.database import SessionLocal
+from app.adapters.persistence.database import SessionLocal
 from app.features.blogs.seeding import attach_guide_video, sync_guides
 
 

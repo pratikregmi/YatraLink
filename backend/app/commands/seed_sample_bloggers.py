@@ -9,7 +9,7 @@ unless APP_ENV=development.
 
 import sys
 
-from app.database import SessionLocal
+from app.adapters.persistence.database import SessionLocal
 from app.features.blogs.seeding import SAMPLE_PASSWORD, seed_sample_bloggers
 
 

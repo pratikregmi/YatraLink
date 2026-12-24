@@ -4,10 +4,10 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.database import SessionLocal
-from app.infrastructure.security.password_hasher import hash_password
+from app.adapters.persistence.database import SessionLocal
+from app.adapters.security.password_hasher import hash_password
 from app.main import app
-from app.models import (
+from app.domain.models import (
     Booking,
     BookingStatus,
     Provider,
@@ -136,7 +136,7 @@ def test_discovery_filters_by_destination_and_exact_language_with_review_stats()
 
 
 def test_booking_response_includes_guide_name_and_review_flag() -> None:
-    from app.schemas.bookings import BookingResponse
+    from app.features.bookings.schemas import BookingResponse
 
     db = SessionLocal()
     try:

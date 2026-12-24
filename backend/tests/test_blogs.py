@@ -6,14 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
-from app.database import SessionLocal
+from app.adapters.persistence.database import SessionLocal
 from app.features.blogs.guides_content import GUIDES
 from app.features.blogs.media_storage import parse_range, sniff
 from app.features.blogs import seeding
 from app.features.blogs.seeding import attach_guide_video, seed_sample_bloggers, sync_guides
-from app.infrastructure.mail.mailer import MemoryMailer
+from app.adapters.mail.mailer import MemoryMailer
 from app.main import app
-from app.models import BlogMediaKind, BlogPost, BlogPostKind, BlogPostStatus, User
+from app.domain.models import BlogMediaKind, BlogPost, BlogPostKind, BlogPostStatus, User
 from tests.test_admin_and_guides import PASSWORD, admin_headers, session
 
 client = TestClient(app)

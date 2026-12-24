@@ -1,8 +1,8 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.router import router as api_router
-from app.api.v1.endpoints.auth import require_admin
+from app.adapters.http.api_router import router as api_router
+from app.features.auth.dependencies import require_admin
 from app.config import get_settings
 
 settings = get_settings()

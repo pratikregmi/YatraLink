@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.config import get_settings
-from app.infrastructure.mail import mailer as mailer_module
-from app.infrastructure.mail.mailer import MailDeliveryError, MemoryMailer, SmtpMailer
+from app.adapters.mail import mailer as mailer_module
+from app.adapters.mail.mailer import MailDeliveryError, MemoryMailer, SmtpMailer
 from app.main import app
 
 PASSWORD = 'Strong!Pass123'
@@ -158,7 +158,7 @@ def test_signup_still_succeeds_when_email_delivery_fails(monkeypatch) -> None:
         def send(self, **_kwargs) -> None:
             raise MailDeliveryError('smtp down')
 
-    monkeypatch.setattr('app.application.services.auth_service.get_mailer', lambda _settings=None: BrokenMailer())
+    monkeypatch.setattr('app.adapters.mail.notifications.get_mailer', lambda _settings=None: BrokenMailer())
     response = signup('tourist', unique_email('verify-broken-mail'))
     assert response.status_code == 201
 

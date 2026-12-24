@@ -3,11 +3,11 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.database import SessionLocal
-from app.infrastructure.mail.mailer import MemoryMailer
-from app.infrastructure.security.password_hasher import hash_password
+from app.adapters.persistence.database import SessionLocal
+from app.adapters.mail.mailer import MemoryMailer
+from app.adapters.security.password_hasher import hash_password
 from app.main import app
-from app.models import Booking, BookingStatus, User, UserRole
+from app.domain.models import Booking, BookingStatus, User, UserRole
 
 PASSWORD = 'Strong!Pass123'
 client = TestClient(app)

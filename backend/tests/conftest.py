@@ -19,8 +19,8 @@ os.environ['FRONTEND_URL'] = 'http://frontend.local'
 _TEST_MEDIA_DIR = tempfile.TemporaryDirectory(prefix='yatraone-test-media-')
 os.environ['MEDIA_ROOT'] = _TEST_MEDIA_DIR.name
 
-from app import models  # noqa: E402,F401
-from app.database import Base, engine  # noqa: E402
+from app.adapters.persistence.database import engine  # noqa: E402
+from app.domain.models import Base  # noqa: E402
 
 
 @pytest.fixture(scope='session', autouse=True)

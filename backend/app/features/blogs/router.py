@@ -2,12 +2,10 @@
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response, StreamingResponse
-from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.auth import get_current_user, get_db, require_admin
-from app.application.exceptions import ApplicationError
+from app.features.auth.dependencies import get_current_user, require_admin
+from app.core.errors import ApplicationError
 from app.features.blogs import media_storage, presenters
-from app.features.blogs.repository import BlogRepository
 from app.features.blogs.schemas import (
     AdminBloggerResponse,
     AdminBlogPostResponse,
@@ -24,14 +22,11 @@ from app.features.blogs.schemas import (
     PublicBloggerResponse,
 )
 from app.features.blogs.service import BlogService
-from app.models import BloggerStatus, BlogPostKind, BlogPostStatus, User
+from app.features.blogs.wiring import get_blog_service
+from app.domain.models import BloggerStatus, BlogPostKind, BlogPostStatus, User
 
 router = APIRouter()
 admin_router = APIRouter()
-
-
-def get_blog_service(db: Session = Depends(get_db)) -> BlogService:
-    return BlogService(db)
 
 
 def _fail(error: ApplicationError) -> HTTPException:
@@ -48,9 +43,9 @@ def list_posts(
     q: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=24, ge=1, le=60),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
+    service: BlogService = Depends(get_blog_service),
 ) -> BlogListResponse:
-    items, total = BlogRepository(db).list_public(
+    items, total = service.list_public(
         destination_slug=destination,
         kind=kind,
         search=q.strip() if q else None,
@@ -239,21 +234,17 @@ def delete_media(
 
 
 @admin_router.get('/summary', response_model=BlogAdminSummaryResponse)
-def admin_summary(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> BlogAdminSummaryResponse:
-    repo = BlogRepository(db)
-    return BlogAdminSummaryResponse(bloggers_by_status=repo.profile_counts(), **repo.post_summary_counts())
+def admin_summary(_: User = Depends(require_admin), service: BlogService = Depends(get_blog_service)) -> BlogAdminSummaryResponse:
+    return BlogAdminSummaryResponse(**service.admin_summary())
 
 
 @admin_router.get('/bloggers', response_model=list[AdminBloggerResponse])
 def admin_bloggers(
     status_filter: BloggerStatus | None = Query(default=None, alias='status'),
     _: User = Depends(require_admin),
-    db: Session = Depends(get_db),
+    service: BlogService = Depends(get_blog_service),
 ) -> list[AdminBloggerResponse]:
-    repo = BlogRepository(db)
-    profiles = repo.list_profiles(status_filter)
-    counts = repo.post_counts_by_author([profile.user_id for profile in profiles])
-    return [presenters.admin_blogger(profile, counts.get(profile.user_id, {})) for profile in profiles]
+    return [presenters.admin_blogger(profile, counts) for profile, counts in service.admin_bloggers(status_filter)]
 
 
 @admin_router.patch('/bloggers/{user_id}', response_model=AdminBloggerResponse)
@@ -267,7 +258,7 @@ def admin_review_blogger(
         profile = service.review_blogger(current_admin, user_id, payload.status)
     except ApplicationError as error:
         raise _fail(error) from error
-    counts = service.repo.post_counts_by_author([user_id]).get(user_id, {})
+    counts = service.post_counts_for(user_id)
     return presenters.admin_blogger(profile, counts)
 
 
@@ -276,9 +267,9 @@ def admin_posts(
     kind: BlogPostKind | None = None,
     hidden: bool | None = None,
     _: User = Depends(require_admin),
-    db: Session = Depends(get_db),
+    service: BlogService = Depends(get_blog_service),
 ) -> list[AdminBlogPostResponse]:
-    return [presenters.admin_post(post) for post in BlogRepository(db).list_for_admin(kind=kind, hidden=hidden)]
+    return [presenters.admin_post(post) for post in service.admin_posts(kind=kind, hidden=hidden)]
 
 
 @admin_router.patch('/posts/{post_id}/visibility', response_model=AdminBlogPostResponse)

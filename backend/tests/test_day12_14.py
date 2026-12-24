@@ -4,13 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.application.exceptions import ApplicationError
-from app.application.services.auth_service import AuthService
-from app.application.services.review_service import ReviewService
-from app.application.services.verification_service import VerificationService
-from app.database import SessionLocal
-from app.infrastructure.security.password_hasher import hash_password
-from app.models import AdminAuditLog, Booking, BookingStatus, Provider, ProviderCategory, ProviderStatus, RefreshToken, User, UserRole, VerificationStatus, VerificationType
+from app.core.errors import ApplicationError
+from app.adapters.persistence.database import SessionLocal
+from app.adapters.security.password_hasher import hash_password
+from app.domain.models import AdminAuditLog, Booking, BookingStatus, Provider, ProviderCategory, ProviderStatus, RefreshToken, User, UserRole, VerificationStatus, VerificationType
+from app.features.verifications.wiring import build_verification_service
+from app.features.reviews.wiring import build_review_service
+from app.features.auth.wiring import build_auth_service
 
 
 class FakeMailer:
@@ -60,7 +60,7 @@ def test_verification_review_records_audit_and_computes_trust() -> None:
         guide = make_user(db, 'Verification Guide', UserRole.LOCAL_GUIDE)
         admin = make_user(db, 'Verification Admin', UserRole.ADMIN)
         make_provider(db, guide)
-        service = VerificationService(db)
+        service = build_verification_service(db)
 
         records = [
             service.submit(current_user=guide, verification_type=item, value=f'{item.value}-value')
@@ -87,13 +87,13 @@ def test_rejected_verification_requires_reason() -> None:
         guide = make_user(db, 'Rejected Guide', UserRole.LOCAL_GUIDE)
         admin = make_user(db, 'Rejecting Admin', UserRole.ADMIN)
         provider = make_provider(db, guide)
-        record = VerificationService(db).submit(
+        record = build_verification_service(db).submit(
             current_user=guide,
             verification_type=VerificationType.PHONE,
             value='+9770000000000',
         )
         with pytest.raises(ApplicationError, match='reason'):
-            VerificationService(db).review(
+            build_verification_service(db).review(
                 actor=admin,
                 provider_id=provider.id,
                 verification_id=record.id,
@@ -109,7 +109,7 @@ def test_email_verification_and_password_reset_are_one_use_and_revoke_sessions()
     try:
         user = make_user(db, 'Token User', UserRole.TOURIST)
         mailer = FakeMailer()
-        service = AuthService(db, mailer=mailer)
+        service = build_auth_service(db, mailer=mailer)
         email_token = service.issue_email_verification(user)
         service.verify_email(email_token)
         with pytest.raises(ApplicationError, match='already verified'):
@@ -147,7 +147,7 @@ def test_completed_booking_can_be_reviewed_once_and_hidden_from_average() -> Non
         db.add(booking)
         db.commit()
         db.refresh(booking)
-        service = ReviewService(db)
+        service = build_review_service(db)
         review = service.create(tourist=tourist, provider_id=provider.id, booking_id=booking.id, rating=5, comment='Excellent')
 
         assert service.list_for_provider(provider.id)[1] == 5.0

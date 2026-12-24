@@ -1,0 +1,19 @@
+"""Ports of the rides feature: where fare figures and starting points come from."""
+
+from typing import Protocol
+
+from app.features.rides.rates import ProviderLinks, RideRate, StartingPoint
+
+
+class RideCatalog(Protocol):
+    def rates(self) -> tuple[RideRate, ...]: ...
+
+    def starting_points(self) -> tuple[StartingPoint, ...]: ...
+
+    def no_ride_destinations(self) -> dict[str, str]: ...
+
+    def provider(self) -> ProviderLinks: ...
+
+    def road_factor(self) -> float: ...
+
+    def max_estimate_km(self) -> int: ...

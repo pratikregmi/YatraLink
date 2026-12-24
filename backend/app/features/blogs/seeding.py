@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.features.blogs.guides_content import GUIDES
 from app.features.blogs.media_storage import media_root
-from app.infrastructure.security.password_hasher import hash_password
-from app.models import (
+from app.adapters.security.password_hasher import hash_password
+from app.domain.models import (
     BloggerProfile,
     BloggerStatus,
     BlogMedia,

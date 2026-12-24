@@ -3,14 +3,14 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.application.exceptions import ApplicationError
-from app.infrastructure.security.jwt_service import create_access_token
+from app.core.errors import ApplicationError
+from app.adapters.security.jwt_service import create_access_token
 from app.main import app
-from app.application.services.admin_service import AdminService
-from app.application.services.provider_service import ProviderService
-from app.database import SessionLocal
-from app.infrastructure.security.password_hasher import hash_password
-from app.models import ProviderCategory, ProviderStatus, User, UserRole
+from app.adapters.persistence.database import SessionLocal
+from app.adapters.security.password_hasher import hash_password
+from app.domain.models import ProviderCategory, ProviderStatus, User, UserRole
+from app.features.providers.wiring import build_provider_service
+from app.features.admin.wiring import build_admin_service
 
 
 def unique_email(prefix: str) -> str:
@@ -35,7 +35,7 @@ def test_admin_service_creates_user_and_audit_log_atomically() -> None:
     db = SessionLocal()
     try:
         admin = make_admin(db)
-        service = AdminService(db)
+        service = build_admin_service(db)
 
         user = service.create_user(
             actor=admin,
@@ -71,7 +71,7 @@ def test_admin_service_persists_status_and_role_changes() -> None:
         db.commit()
         db.refresh(target)
 
-        service = AdminService(db)
+        service = build_admin_service(db)
         service.update_status(actor=admin, user_id=target.id, is_active=False)
         service.update_role(actor=admin, user_id=target.id, role=UserRole.LOCAL_GUIDE)
 
@@ -99,7 +99,7 @@ def test_provider_service_onboards_and_reviews_provider() -> None:
         db.commit()
         db.refresh(guide)
 
-        service = ProviderService(db)
+        service = build_provider_service(db)
         provider = service.onboard(
             current_user=guide,
             category=ProviderCategory.TREKKING_GUIDE,
@@ -120,7 +120,7 @@ def test_admin_service_rejects_weak_password() -> None:
     try:
         admin = make_admin(db)
         with pytest.raises(ApplicationError) as error:
-            AdminService(db).create_user(
+            build_admin_service(db).create_user(
                 actor=admin,
                 full_name='Weak Password',
                 email=unique_email('weak-password'),

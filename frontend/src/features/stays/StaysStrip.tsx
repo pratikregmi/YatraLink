@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { getStayGuide, type Stay } from './api'
-import { StayCard } from './StayCard'
+import { StayGrid } from './StayGrid'
 import '../food/food.css'
 import './stays.css'
 
@@ -45,11 +45,7 @@ export function StaysStrip({ navigate }: StaysStripProps) {
           Find a place to stay <span>→</span>
         </button>
       </div>
-      <div className="stay-grid stay-grid--two">
-        {stays.map((stay) => (
-          <StayCard key={stay.slug} stay={stay} showDestination onOpenDestination={(slug) => go(`/explore/${slug}#stays`)} />
-        ))}
-      </div>
+      <StayGrid scope="home-stay" variant="two" stays={stays} showDestination onOpenDestination={(slug) => go(`/explore/${slug}#stays`)} />
     </section>
   )
 }

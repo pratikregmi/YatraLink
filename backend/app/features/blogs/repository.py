@@ -3,7 +3,7 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import (
+from app.domain.models import (
     BloggerProfile,
     BloggerStatus,
     BlogMedia,

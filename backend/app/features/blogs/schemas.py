@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.models import BloggerStatus, BlogMediaKind, BlogPostKind, BlogPostStatus
+from app.domain.models import BloggerStatus, BlogMediaKind, BlogPostKind, BlogPostStatus
 
 
 class BlogMediaResponse(BaseModel):

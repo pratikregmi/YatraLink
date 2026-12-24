@@ -1,4 +1,5 @@
-"""Business rules for traveler stories, YatraOne guides and blogger approval."""
+"""Traveler stories, YatraOne guides and blogger approval. Framework-free: storage, files and
+email come in through ports."""
 
 import re
 import secrets
@@ -6,15 +7,11 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import BinaryIO
 
-from sqlalchemy.orm import Session
-
-from app.application.exceptions import ApplicationError
-from app.application.services.notification_service import NotificationService
-from app.features.blogs import media_storage
-from app.features.blogs.repository import BlogRepository
-from app.features.blogs.schemas import BloggerProfileUpdateRequest, BlogPostWriteRequest
+from app.core.errors import ApplicationError
+from app.core.ports import Notifier, UnitOfWork
+from app.features.blogs.ports import BlogStore, MediaFiles, PostDraft, ProfileChanges
 from app.features.explore.catalog import DESTINATIONS_BY_SLUG
-from app.models import (
+from app.domain.models import (
     BloggerProfile,
     BloggerStatus,
     BlogMedia,
@@ -55,16 +52,11 @@ def make_excerpt(body: str, limit: int = 220) -> str:
 
 
 class BlogService:
-    def __init__(self, db: Session, notifications: NotificationService | None = None):
-        self.db = db
-        self.repo = BlogRepository(db)
-        self._notifications = notifications
-
-    @property
-    def notifications(self) -> NotificationService:
-        if self._notifications is None:
-            self._notifications = NotificationService()
-        return self._notifications
+    def __init__(self, *, uow: UnitOfWork, store: BlogStore, files: MediaFiles, notifier: Notifier):
+        self.uow = uow
+        self.repo = store
+        self.files = files
+        self.notifications = notifier
 
     # ---------- blogger access ----------
 
@@ -75,8 +67,8 @@ class BlogService:
         if profile is None:
             # Accounts made before blogger profiles existed get one on first use.
             profile = BloggerProfile(user_id=user.id, status=BloggerStatus.PENDING)
-            self.db.add(profile)
-            self.db.commit()
+            self.uow.add(profile)
+            self.uow.commit()
             profile = self.repo.profile_for_user(user.id)
         return profile
 
@@ -91,11 +83,11 @@ class BlogService:
             raise ApplicationError(messages.get(profile.status, 'Your account cannot publish yet.'), 403)
         return profile
 
-    def update_profile(self, user: User, payload: BloggerProfileUpdateRequest) -> BloggerProfile:
+    def update_profile(self, user: User, payload: ProfileChanges) -> BloggerProfile:
         profile = self.profile_for(user)
         profile.bio = payload.bio
         profile.home_base = payload.home_base
-        self.db.commit()
+        self.uow.commit()
         return self.repo.profile_for_user(user.id)
 
     # ---------- media ----------
@@ -104,7 +96,7 @@ class BlogService:
         self.approved_profile_for(user)
         if len(self.repo.unattached_media(user.id)) >= MAX_UNATTACHED_MEDIA:
             raise ApplicationError('Attach or remove some of your uploads before adding more.', 429)
-        stored = media_storage.save_upload(stream)
+        stored = self.files.save_upload(stream)
         media = BlogMedia(
             owner_user_id=user.id,
             kind=stored.kind,
@@ -113,14 +105,14 @@ class BlogService:
             size_bytes=stored.size_bytes,
             caption=(caption or '').strip()[:200] or None,
         )
-        self.db.add(media)
+        self.uow.add(media)
         try:
-            self.db.commit()
+            self.uow.commit()
         except Exception:
-            self.db.rollback()
-            media_storage.delete_file(stored.storage_name)
+            self.uow.rollback()
+            self.files.delete_file(stored.storage_name)
             raise
-        self.db.refresh(media)
+        self.uow.refresh(media)
         return media
 
     def delete_media(self, user: User, media_id: int) -> None:
@@ -128,9 +120,9 @@ class BlogService:
         if media is None or media.owner_user_id != user.id:
             raise ApplicationError('Upload not found', 404)
         storage_name = media.storage_name
-        self.db.delete(media)
-        self.db.commit()
-        media_storage.delete_file(storage_name)
+        self.uow.delete(media)
+        self.uow.commit()
+        self.files.delete_file(storage_name)
 
     # ---------- posts ----------
 
@@ -170,7 +162,7 @@ class BlogService:
         removed = [media for media in list(post.media) if media.id not in found]
         removed_names = [media.storage_name for media in removed]
         for media in removed:
-            self.db.delete(media)
+            self.uow.delete(media)
 
         first_image = next((found[i].id for i in ordered_ids if found[i].kind == BlogMediaKind.IMAGE), None)
         cover_id = cover_media_id or first_image
@@ -181,7 +173,7 @@ class BlogService:
             media.is_cover = media.id == cover_id
         return removed_names
 
-    def create_post(self, user: User, payload: BlogPostWriteRequest) -> BlogPost:
+    def create_post(self, user: User, payload: PostDraft) -> BlogPost:
         self.approved_profile_for(user)
         self._validate_location(payload.destination_slug, payload.place_slug)
         now = datetime.now(timezone.utc)
@@ -200,10 +192,10 @@ class BlogService:
             photo_assets='',
             published_at=now if payload.publish else None,
         )
-        self.db.add(post)
-        self.db.flush()
+        self.uow.add(post)
+        self.uow.flush()
         self._attach_media(user, post, payload.media_ids, payload.cover_media_id)
-        self.db.commit()
+        self.uow.commit()
         return self.repo.get_post(post.id)
 
     def _own_post(self, user: User, post_id: int) -> BlogPost:
@@ -212,7 +204,7 @@ class BlogService:
             raise ApplicationError('Story not found', 404)
         return post
 
-    def update_post(self, user: User, post_id: int, payload: BlogPostWriteRequest) -> BlogPost:
+    def update_post(self, user: User, post_id: int, payload: PostDraft) -> BlogPost:
         self.approved_profile_for(user)
         post = self._own_post(user, post_id)
         self._validate_location(payload.destination_slug, payload.place_slug)
@@ -227,21 +219,21 @@ class BlogService:
         elif not payload.publish:
             post.status = BlogPostStatus.DRAFT
         removed = self._attach_media(user, post, payload.media_ids, payload.cover_media_id)
-        self.db.commit()
+        self.uow.commit()
         for storage_name in removed:
-            media_storage.delete_file(storage_name)
-        self.db.expire_all()
+            self.files.delete_file(storage_name)
+        self.uow.expire_all()
         return self.repo.get_post(post.id)
 
     def delete_post(self, user: User, post_id: int) -> None:
         post = self._own_post(user, post_id)
         storage_names = [media.storage_name for media in post.media]
         for media in list(post.media):
-            self.db.delete(media)
-        self.db.delete(post)
-        self.db.commit()
+            self.uow.delete(media)
+        self.uow.delete(post)
+        self.uow.commit()
         for storage_name in storage_names:
-            media_storage.delete_file(storage_name)
+            self.files.delete_file(storage_name)
 
     def my_posts(self, user: User) -> list[BlogPost]:
         self.profile_for(user)
@@ -266,7 +258,32 @@ class BlogService:
         posts, _ = self.repo.list_public(author_user_id=user_id, limit=100)
         return profile, posts
 
+    def list_public(
+        self,
+        *,
+        destination_slug: str | None = None,
+        kind: BlogPostKind | None = None,
+        search: str | None = None,
+        limit: int = 24,
+        offset: int = 0,
+    ) -> tuple[list[BlogPost], int]:
+        return self.repo.list_public(destination_slug=destination_slug, kind=kind, search=search, limit=limit, offset=offset)
+
     # ---------- admin ----------
+
+    def admin_summary(self) -> dict[str, object]:
+        return {'bloggers_by_status': self.repo.profile_counts(), **self.repo.post_summary_counts()}
+
+    def admin_bloggers(self, status: BloggerStatus | None = None) -> list[tuple[BloggerProfile, dict[str, int]]]:
+        profiles = self.repo.list_profiles(status)
+        counts = self.repo.post_counts_by_author([profile.user_id for profile in profiles])
+        return [(profile, counts.get(profile.user_id, {})) for profile in profiles]
+
+    def post_counts_for(self, user_id: int) -> dict[str, int]:
+        return self.repo.post_counts_by_author([user_id]).get(user_id, {})
+
+    def admin_posts(self, *, kind: BlogPostKind | None = None, hidden: bool | None = None) -> list[BlogPost]:
+        return self.repo.list_for_admin(kind=kind, hidden=hidden)
 
     def review_blogger(self, admin: User, user_id: int, status: BloggerStatus) -> BloggerProfile:
         profile = self.repo.profile_for_user(user_id)
@@ -277,7 +294,7 @@ class BlogService:
         profile.status = status
         profile.reviewed_at = datetime.now(timezone.utc)
         profile.reviewed_by_user_id = admin.id
-        self.db.commit()
+        self.uow.commit()
         profile = self.repo.profile_for_user(user_id)
         self.notifications.blogger_reviewed(profile)
         return profile
@@ -287,5 +304,5 @@ class BlogService:
         if post is None or post.status != BlogPostStatus.PUBLISHED:
             raise ApplicationError('Story not found', 404)
         post.is_hidden = hidden
-        self.db.commit()
+        self.uow.commit()
         return self.repo.get_post(post_id)

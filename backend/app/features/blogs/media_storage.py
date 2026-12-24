@@ -8,13 +8,13 @@ refused. Stored names are random, so one blogger cannot guess another's drafts.
 import os
 import re
 import secrets
-from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from app.application.exceptions import ApplicationError
+from app.core.errors import ApplicationError
 from app.config import get_settings
-from app.models import BlogMediaKind
+from app.domain.models import BlogMediaKind
+from app.features.blogs.ports import StoredFile
 
 CHUNK_SIZE = 1024 * 1024
 STORAGE_NAME_PATTERN = re.compile(r'^[a-f0-9]{32}\.(jpg|png|webp|mp4|mov|webm)$')
@@ -27,14 +27,6 @@ CONTENT_TYPES = {
     'mov': 'video/quicktime',
     'webm': 'video/webm',
 }
-
-
-@dataclass(frozen=True)
-class StoredFile:
-    storage_name: str
-    kind: BlogMediaKind
-    content_type: str
-    size_bytes: int
 
 
 def media_root() -> Path:
@@ -141,3 +133,13 @@ def read_range(path: Path, start: int, end: int):
 
 def file_size(path: Path) -> int:
     return os.stat(path).st_size
+
+
+class LocalMediaFiles:
+    """Implements the MediaFiles port on the local disk under MEDIA_ROOT."""
+
+    def save_upload(self, stream: BinaryIO) -> StoredFile:
+        return save_upload(stream)
+
+    def delete_file(self, storage_name: str) -> None:
+        delete_file(storage_name)

@@ -5,13 +5,13 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.application.exceptions import ApplicationError
-from app.application.services.booking_service import BookingService
-from app.application.services.provider_service import ProviderService
-from app.database import SessionLocal
-from app.infrastructure.security.password_hasher import hash_password
-from app.schemas.bookings import BookingCreateRequest
-from app.models import BookingStatus, Provider, ProviderCategory, ProviderStatus, User, UserRole
+from app.core.errors import ApplicationError
+from app.adapters.persistence.database import SessionLocal
+from app.adapters.security.password_hasher import hash_password
+from app.features.bookings.schemas import BookingCreateRequest
+from app.domain.models import BookingStatus, Provider, ProviderCategory, ProviderStatus, User, UserRole
+from app.features.providers.wiring import build_provider_service
+from app.features.bookings.wiring import build_booking_service
 
 
 def email(prefix: str) -> str:
@@ -51,7 +51,7 @@ def test_provider_can_set_and_read_blocked_day() -> None:
     db = SessionLocal()
     try:
         guide = user(db, 'Availability Guide', UserRole.LOCAL_GUIDE)
-        service = ProviderService(db)
+        service = build_provider_service(db)
         service.onboard(
             current_user=guide,
             category=ProviderCategory.GUIDE,
@@ -81,7 +81,7 @@ def test_blocked_day_rejects_booking() -> None:
         tourist = user(db, 'Blocked Tourist', UserRole.TOURIST)
         guide = user(db, 'Blocked Guide', UserRole.LOCAL_GUIDE)
         provider = approved_provider(db, guide)
-        provider_service = ProviderService(db)
+        provider_service = build_provider_service(db)
         provider_service.set_availability(
             current_user=guide,
             day=date(2026, 12, 11),
@@ -89,7 +89,7 @@ def test_blocked_day_rejects_booking() -> None:
         )
 
         with pytest.raises(ApplicationError, match='unavailable'):
-            BookingService(db).create(
+            build_booking_service(db).create(
                 tourist=tourist,
                 provider_id=provider.id,
                 start_date=datetime(2026, 12, 11, tzinfo=timezone.utc),
@@ -106,7 +106,7 @@ def test_accepted_bookings_cannot_overlap_and_other_users_get_404() -> None:
         other_tourist = user(db, 'Other Tourist', UserRole.TOURIST)
         guide = user(db, 'Booking Guide', UserRole.LOCAL_GUIDE)
         provider = approved_provider(db, guide)
-        service = BookingService(db)
+        service = build_booking_service(db)
         first = service.create(
             tourist=tourist,
             provider_id=provider.id,
@@ -135,7 +135,7 @@ def test_provider_cannot_complete_booking_before_end_date() -> None:
         tourist = user(db, 'Early Tourist', UserRole.TOURIST)
         guide = user(db, 'Early Guide', UserRole.LOCAL_GUIDE)
         provider = approved_provider(db, guide)
-        service = BookingService(db)
+        service = build_booking_service(db)
         start = datetime.now(timezone.utc) + timedelta(days=30)
         booking = service.create(tourist=tourist, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=2))
         service.change_status(actor=guide, booking_id=booking.id, status=BookingStatus.ACCEPTED)
@@ -155,7 +155,7 @@ def test_provider_can_complete_booking_after_end_date() -> None:
         tourist = user(db, 'Past Tourist', UserRole.TOURIST)
         guide = user(db, 'Past Guide', UserRole.LOCAL_GUIDE)
         provider = approved_provider(db, guide)
-        service = BookingService(db)
+        service = build_booking_service(db)
         start = datetime.now(timezone.utc) - timedelta(days=5)
         booking = service.create(tourist=tourist, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=2))
         service.change_status(actor=guide, booking_id=booking.id, status=BookingStatus.ACCEPTED)
@@ -173,7 +173,7 @@ def test_provider_cannot_book_own_profile() -> None:
         provider = approved_provider(db, guide)
         start = datetime.now(timezone.utc) + timedelta(days=10)
         with pytest.raises(ApplicationError, match='own provider profile') as error:
-            BookingService(db).create(tourist=guide, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=1))
+            build_booking_service(db).create(tourist=guide, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=1))
         assert error.value.status_code == 400
     finally:
         db.close()
@@ -195,7 +195,7 @@ def test_only_traveler_accounts_can_request_bookings() -> None:
         provider = approved_provider(db, guide)
         start = datetime.now(timezone.utc) + timedelta(days=10)
         with pytest.raises(ApplicationError, match='traveler accounts') as error:
-            BookingService(db).create(tourist=other_guide, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=1))
+            build_booking_service(db).create(tourist=other_guide, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=1))
         assert error.value.status_code == 403
     finally:
         db.close()

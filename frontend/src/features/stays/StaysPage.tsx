@@ -5,7 +5,7 @@ import { destinationPhoto, photoByKey } from '../explore/photos'
 import { TouristShell } from '../explore/TouristShell'
 import { getStayGuide, type StayGuide } from './api'
 import { compareLinks, compareTownFor } from './links'
-import { StayCard } from './StayCard'
+import { StayGrid } from './StayGrid'
 import '../food/food.css'
 import './stays.css'
 
@@ -224,11 +224,7 @@ export function StaysPage({ navigate, onRequireLogin }: StaysPageProps) {
             <section className="stays-spotlight" aria-labelledby="stays-spotlight-title">
               <span className="stays-eyebrow stays-eyebrow--dark">Recognised in 2026</span>
               <h2 id="stays-spotlight-title">On this year’s world lists</h2>
-              <div className="stay-grid stay-grid--two">
-                {recognised.map((stay) => (
-                  <StayCard key={stay.slug} stay={stay} showDestination onOpenDestination={openDestination} />
-                ))}
-              </div>
+              <StayGrid scope="spotlight" variant="two" stays={recognised} showDestination onOpenDestination={openDestination} />
             </section>
           )}
 
@@ -271,11 +267,7 @@ export function StaysPage({ navigate, onRequireLogin }: StaysPageProps) {
               </div>
             </div>
           ) : (
-            <div className="stay-grid">
-              {guide.stays.map((stay) => (
-                <StayCard key={stay.slug} stay={stay} showDestination={!filters.destination} onOpenDestination={openDestination} />
-              ))}
-            </div>
+            <StayGrid scope="stay" stays={guide.stays} showDestination={!filters.destination} onOpenDestination={openDestination} />
           )}
 
           {destination && (

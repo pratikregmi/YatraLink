@@ -1,30 +1,59 @@
+import type { CSSProperties } from 'react'
 import { openInMapsUrl } from '../explore/map/geo'
 import { destinationPhoto, photoByKey, placePhoto } from '../explore/photos'
 import type { Stay } from './api'
-import { formatAltitude, formatSourceDate, KIND_ICON } from './links'
+import { formatAltitude, KIND_ICON } from './links'
 
-type StayCardProps = {
-  stay: Stay
+export type StayCardActions = {
   /** Show which destination the stay is in (on the all-stays page). */
   showDestination?: boolean
   onOpenDestination?: (slug: string) => void
   onRide?: (stay: Stay) => void
 }
 
-export function StayCard({ stay, showDestination = false, onOpenDestination, onRide }: StayCardProps) {
+type StayCardProps = StayCardActions & {
+  stay: Stay
+  open: boolean
+  onToggle: () => void
+  /** Unique per card on the page, so the open/close animation can follow it. */
+  transitionName: string
+}
+
+export function StayCard({ stay, open, onToggle, transitionName, showDestination = false, onOpenDestination, onRide }: StayCardProps) {
   const ownPhoto = stay.photo ? photoByKey(stay.photo) : undefined
   // Without a photo of the stay itself, show the place it is in, and say so.
   const photo = ownPhoto ?? (stay.place_slug ? placePhoto(stay.place_slug) : undefined) ?? destinationPhoto(stay.destination.slug)
   const recognition = stay.recognitions[0]
+  const classes = ['stay-card', recognition && 'stay-card--recognised', open && 'stay-card--open'].filter(Boolean).join(' ')
+  const style = { viewTransitionName: transitionName } as CSSProperties
+  const titleId = `${transitionName}-title`
+
+  const where = (
+    <span className="stay-card-where">
+      📍 {stay.area}
+      {showDestination && (
+        <>
+          {' · '}
+          {onOpenDestination ? (
+            <button type="button" className="stay-card-destination" onClick={() => onOpenDestination(stay.destination.slug)}>
+              {stay.destination.name}
+            </button>
+          ) : (
+            stay.destination.name
+          )}
+        </>
+      )}
+    </span>
+  )
 
   return (
-    <article className={`stay-card${recognition ? ' stay-card--recognised' : ''}`} id={`stay-${stay.slug}`}>
+    <article className={classes} id={transitionName} style={style} aria-labelledby={titleId}>
       <div className="stay-card-media">
         {photo ? <img src={photo.src} alt={ownPhoto ? stay.name : ''} loading="lazy" decoding="async" /> : <span aria-hidden="true">🛏️</span>}
         <span className="stay-card-kind">
           <span aria-hidden="true">{KIND_ICON[stay.kind]}</span> {stay.kind_label}
         </span>
-        {photo && !ownPhoto && <span className="stay-card-photo-note">Photo of {photo.caption}, not the stay</span>}
+        {photo && !ownPhoto && <span className="stay-card-photo-note">Area photo: {photo.caption}</span>}
       </div>
 
       <div className="stay-card-body">
@@ -33,79 +62,58 @@ export function StayCard({ stay, showDestination = false, onOpenDestination, onR
             <span aria-hidden="true">🏆</span> {recognition.title}
           </span>
         )}
-        <span className="stay-card-where">
-          {stay.area}
-          {showDestination && (
-            <>
-              {' · '}
-              {onOpenDestination ? (
-                <button type="button" className="stay-card-destination" onClick={() => onOpenDestination(stay.destination.slug)}>
-                  {stay.destination.name}
-                </button>
-              ) : (
-                stay.destination.name
-              )}
-            </>
-          )}
-        </span>
-        <h3>{stay.name}</h3>
-        {(stay.altitude_m !== null || stay.former_name) && (
-          <span className="stay-card-meta">
-            {stay.altitude_m !== null && <span>⛰ {formatAltitude(stay.altitude_m)}</span>}
-            {stay.former_name && <span>Formerly {stay.former_name}</span>}
-          </span>
-        )}
-        <p>{stay.description}</p>
-
-        {recognition && (
-          <div className="stay-card-recognition">
-            <p>{recognition.detail}</p>
-            <span>
-              Reported by{' '}
-              {recognition.sources.map((source, index) => (
-                <span key={source.url}>
-                  {index > 0 && (index === recognition.sources.length - 1 ? ' and ' : ', ')}
-                  <a href={source.url} target="_blank" rel="noopener noreferrer">
-                    {source.label}
-                  </a>
-                  {source.date && ` (${formatSourceDate(source.date)})`}
-                </span>
-              ))}
-            </span>
-          </div>
-        )}
-
-        <div className="stay-card-actions">
-          {stay.website ? (
-            <a className="stay-card-book" href={stay.website} target="_blank" rel="noopener noreferrer">
-              Visit website to book ↗
-            </a>
+        {where}
+        <h3 id={titleId}>
+          {open ? (
+            stay.name
           ) : (
-            <span className="stay-card-no-site">No website found: ask locally or through a guide</span>
-          )}
-          <a className="tourist-link-button" href={openInMapsUrl(stay.maps_query)} target="_blank" rel="noopener noreferrer">
-            📍 Map ↗
-          </a>
-          {onRide && (
-            <button type="button" className="tourist-link-button ride-trigger" onClick={() => onRide(stay)}>
-              🏍️ Get a ride
+            <button type="button" className="stay-card-toggle" aria-expanded="false" onClick={onToggle}>
+              {stay.name}
             </button>
           )}
-        </div>
+        </h3>
+        {(stay.altitude_m !== null || (open && stay.former_name)) && (
+          <span className="stay-card-meta">
+            {stay.altitude_m !== null && <span>⛰ {formatAltitude(stay.altitude_m)}</span>}
+            {open && stay.former_name && <span>Formerly {stay.former_name}</span>}
+          </span>
+        )}
+        <p className="stay-card-description">{stay.description}</p>
 
-        <details className="stay-card-sources">
-          <summary>Where this listing comes from</summary>
-          <ul>
-            {stay.sources.map((source) => (
-              <li key={source.url}>
-                <a href={source.url} target="_blank" rel="noopener noreferrer">
-                  {source.label}
+        {open ? (
+          <>
+            {recognition && <p className="stay-card-recognition">{recognition.detail}</p>}
+            <div className="stay-card-actions">
+              {stay.website ? (
+                <a className="stay-card-book" href={stay.website} target="_blank" rel="noopener noreferrer">
+                  Reserve on the official site ↗
                 </a>
-                {source.date && ` · ${formatSourceDate(source.date)}`}
-              </li>
-            ))}
-          </ul>
-        </details>
+              ) : (
+                <span className="stay-card-no-site">Reserve locally or through your guide</span>
+              )}
+              <a className="stay-card-action" href={openInMapsUrl(stay.maps_query)} target="_blank" rel="noopener noreferrer">
+                📍 Map
+              </a>
+              {onRide && (
+                <button type="button" className="stay-card-action ride-trigger" onClick={() => onRide(stay)}>
+                  🏍️ Get a ride
+                </button>
+              )}
+              {onOpenDestination && (
+                <button type="button" className="stay-card-action" onClick={() => onOpenDestination(stay.destination.slug)}>
+                  Explore {stay.destination.name} →
+                </button>
+              )}
+            </div>
+            <button type="button" className="stay-card-close" aria-expanded="true" aria-label={`Close ${stay.name}`} onClick={onToggle}>
+              ✕
+            </button>
+          </>
+        ) : (
+          <span className="stay-card-more" aria-hidden="true">
+            View details <span>↓</span>
+          </span>
+        )}
       </div>
     </article>
   )

@@ -12,7 +12,7 @@ from app.features.blogs.schemas import (
     MyBlogPostResponse,
 )
 from app.features.explore.catalog import DESTINATIONS_BY_SLUG
-from app.models import BloggerProfile, BlogMedia, BlogMediaKind, BlogPost, BlogPostStatus
+from app.domain.models import BloggerProfile, BlogMedia, BlogMediaKind, BlogPost, BlogPostStatus
 
 SAMPLE_EMAIL_DOMAIN = '@example.com'
 

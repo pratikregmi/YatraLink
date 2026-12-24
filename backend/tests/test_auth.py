@@ -2,10 +2,11 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.api.v1.endpoints.auth import create_access_token, hash_password
-from app.database import SessionLocal
+from app.adapters.security.jwt_service import create_access_token
+from app.adapters.security.password_hasher import hash_password
+from app.adapters.persistence.database import SessionLocal
 from app.main import app
-from app.models import User, UserRole
+from app.domain.models import User, UserRole
 
 
 client = TestClient(app)

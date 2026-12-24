@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '../../lib/api'
 import type { Place } from '../explore/api'
 import { getStayGuide, type Stay, type StayGuide } from './api'
 import { compareLinks, compareTownFor } from './links'
-import { StayCard } from './StayCard'
+import { StayGrid } from './StayGrid'
 import './stays.css'
 
 const SHOWN = 6
@@ -97,11 +97,7 @@ export function DestinationStays({ destinationSlug, destinationName, trekking, p
           )}
 
           {guide.stays.length > 0 && (
-            <div className="stay-grid">
-              {guide.stays.slice(0, SHOWN).map((stay) => (
-                <StayCard key={stay.slug} stay={stay} onRide={onRide} />
-              ))}
-            </div>
+            <StayGrid scope="destination-stay" stays={guide.stays.slice(0, SHOWN)} onRide={onRide} />
           )}
           {guide.stays.length > SHOWN && (
             <button type="button" className="tourist-link-button destination-food-more" onClick={openAll}>

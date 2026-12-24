@@ -7,9 +7,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from app.api.v1.endpoints.auth import hash_password
-from app.database import SessionLocal
-from app.models import User, UserRole
+from app.adapters.security.password_hasher import hash_password
+from app.adapters.persistence.database import SessionLocal
+from app.domain.models import User, UserRole
 
 
 def main() -> int:

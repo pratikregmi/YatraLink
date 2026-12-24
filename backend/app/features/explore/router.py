@@ -1,24 +1,12 @@
-"""Read-only destination catalog for travelers."""
+"""HTTP adapter for the explore catalog (destinations, places, food)."""
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.features.explore.catalog import (
-    DESTINATIONS_BY_SLUG,
-    SUPPORTED_LANGUAGES,
-    Destination,
-    Place,
-    search_destinations,
-)
-from app.features.explore.food import CATEGORY_LABELS, DISHES, Dish, dishes_for
-from app.features.explore.highlights import HIGHLIGHTS
-from app.features.explore.locations import (
-    DESTINATION_MAPS,
-    PLACE_LOCATIONS,
-    Location,
-    destination_maps_query,
-    place_maps_query,
-)
-from app.features.explore.routes import TrekRoute, routes_for
+from app.core.errors import ApplicationError
+from app.features.explore.catalog import Destination, Place
+from app.features.explore.food import Dish
+from app.features.explore.locations import Location
+from app.features.explore.routes import TrekRoute
 from app.features.explore.schemas import (
     DestinationDetailResponse,
     DishDestinationResponse,
@@ -34,14 +22,15 @@ from app.features.explore.schemas import (
     RouteStageResponse,
     TrekRouteResponse,
 )
-from app.features.stays.catalog import STAYS
-
+from app.features.explore.service import DestinationMatch, ExploreService
+from app.features.explore.static_catalog import StaticDestinationCatalog, StaticFoodCatalog
+from app.features.explore.wiring import get_explore_service
 
 router = APIRouter()
 
-STAY_COUNTS: dict[str, int] = {}
-for _stay in STAYS:
-    STAY_COUNTS[_stay.destination] = STAY_COUNTS.get(_stay.destination, 0) + 1
+# Presentation helpers read names and map queries straight from the catalog adapter.
+_catalog = StaticDestinationCatalog()
+_food = StaticFoodCatalog()
 
 
 def _location(location: Location | None) -> LocationResponse | None:
@@ -56,12 +45,13 @@ def _place(place: Place, destination: Destination) -> PlaceResponse:
         name=place.name,
         kind=place.kind,
         description=place.description,
-        location=_location(PLACE_LOCATIONS.get(place.slug)),
-        maps_query=place_maps_query(destination.slug, place.slug, place.name),
+        location=_location(_catalog.place_location(place.slug)),
+        maps_query=_catalog.place_maps_query(destination, place),
     )
 
 
-def _summary(destination: Destination, matched: list[Place]) -> DestinationSummaryResponse:
+def _summary(match: DestinationMatch) -> DestinationSummaryResponse:
+    destination, matched = match.destination, match.matched_places
     return DestinationSummaryResponse(
         slug=destination.slug,
         name=destination.name,
@@ -70,9 +60,14 @@ def _summary(destination: Destination, matched: list[Place]) -> DestinationSumma
         tagline=destination.tagline,
         tags=list(destination.tags),
         place_count=len(destination.places),
-        stay_count=STAY_COUNTS.get(destination.slug, 0),
+        stay_count=match.stay_count,
         matched_places=[_place(place, destination) for place in matched],
     )
+
+
+def _name(slug: str) -> str:
+    destination = _catalog.get(slug)
+    return destination.name if destination else slug
 
 
 def _dish(dish: Dish) -> DishResponse:
@@ -81,14 +76,14 @@ def _dish(dish: Dish) -> DishResponse:
         name=dish.name,
         local_name=dish.local_name,
         category=dish.category,
-        category_label=CATEGORY_LABELS[dish.category],
+        category_label=_food.category_labels()[dish.category],
         diet=dish.diet,
         description=dish.description,
         where_note=dish.where_note,
         occasion=dish.occasion,
         photo=dish.photo,
         destinations=[
-            DishDestinationResponse(slug=slug, name=DESTINATIONS_BY_SLUG[slug].name) for slug in dish.destinations
+            DishDestinationResponse(slug=slug, name=_name(slug)) for slug in dish.destinations
         ],
     )
 
@@ -98,7 +93,7 @@ def _route(route: TrekRoute) -> TrekRouteResponse:
         slug=route.slug,
         name=route.name,
         summary=route.summary,
-        destinations=[DishDestinationResponse(slug=slug, name=DESTINATIONS_BY_SLUG[slug].name) for slug in route.destinations],
+        destinations=[DishDestinationResponse(slug=slug, name=_name(slug)) for slug in route.destinations],
         stages=[
             RouteStageResponse(
                 name=stage.name, note=stage.note, altitude_m=stage.altitude_m, approximate=stage.approximate,
@@ -118,16 +113,20 @@ def _route(route: TrekRoute) -> TrekRouteResponse:
 
 
 @router.get('/destinations', response_model=list[DestinationSummaryResponse])
-def list_destinations(q: str | None = Query(default=None, max_length=100)) -> list[DestinationSummaryResponse]:
-    return [_summary(destination, matched) for destination, matched in search_destinations(q)]
+def list_destinations(
+    q: str | None = Query(default=None, max_length=100),
+    service: ExploreService = Depends(get_explore_service),
+) -> list[DestinationSummaryResponse]:
+    return [_summary(match) for match in service.search(q)]
 
 
 @router.get('/destinations/{slug}', response_model=DestinationDetailResponse)
-def get_destination(slug: str) -> DestinationDetailResponse:
-    destination = DESTINATIONS_BY_SLUG.get(slug.lower())
-    if destination is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Destination not found')
-    destination_map = DESTINATION_MAPS.get(destination.slug)
+def get_destination(slug: str, service: ExploreService = Depends(get_explore_service)) -> DestinationDetailResponse:
+    try:
+        detail = service.destination(slug)
+    except ApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    destination, destination_map = detail.destination, detail.map
     return DestinationDetailResponse(
         slug=destination.slug,
         name=destination.name,
@@ -142,16 +141,16 @@ def get_destination(slug: str) -> DestinationDetailResponse:
         places=[_place(place, destination) for place in destination.places],
         location=_location(destination_map.location) if destination_map else None,
         map_zoom=destination_map.zoom if destination_map else None,
-        maps_query=destination_maps_query(destination.slug, destination.name),
+        maps_query=_catalog.maps_query(destination),
         highlights=[
             HighlightResponse(
                 title=item.title, kind=item.kind, when=item.when, description=item.description, place_slug=item.place_slug
             )
-            for item in HIGHLIGHTS.get(destination.slug, ())
+            for item in detail.highlights
         ],
-        dishes=[_dish(dish) for dish in dishes_for(destination.slug)],
-        routes=[_route(route) for route in routes_for(destination.slug)],
-        stay_count=STAY_COUNTS.get(destination.slug, 0),
+        dishes=[_dish(dish) for dish in detail.dishes],
+        routes=[_route(route) for route in detail.routes],
+        stay_count=detail.stay_count,
     )
 
 
@@ -159,21 +158,15 @@ def get_destination(slug: str) -> DestinationDetailResponse:
 def food_guide(
     category: str | None = Query(default=None, max_length=20),
     destination: str | None = Query(default=None, max_length=60),
+    service: ExploreService = Depends(get_explore_service),
 ) -> FoodGuideResponse:
-    dishes = [
-        dish
-        for dish in DISHES
-        if (not category or dish.category == category) and (not destination or destination in dish.destinations)
-    ]
+    guide = service.food_guide(category=category, destination=destination)
     return FoodGuideResponse(
-        categories=[
-            FoodCategoryResponse(key=key, label=label, count=sum(1 for dish in DISHES if dish.category == key))
-            for key, label in CATEGORY_LABELS.items()
-        ],
-        dishes=[_dish(dish) for dish in dishes],
+        categories=[FoodCategoryResponse(key=key, label=label, count=count) for key, label, count in guide.category_counts],
+        dishes=[_dish(dish) for dish in guide.dishes],
     )
 
 
 @router.get('/languages', response_model=list[str])
-def list_languages() -> list[str]:
-    return list(SUPPORTED_LANGUAGES)
+def list_languages(service: ExploreService = Depends(get_explore_service)) -> list[str]:
+    return list(service.languages())

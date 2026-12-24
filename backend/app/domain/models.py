@@ -73,6 +73,26 @@ class BlogMediaKind(str, Enum):
     VIDEO = 'video'
 
 
+class VehicleKind(str, Enum):
+    MOTORBIKE = 'motorbike'
+    SCOOTER = 'scooter'
+    CAR = 'car'
+    JEEP = 'jeep'
+
+
+class Transmission(str, Enum):
+    MANUAL = 'manual'
+    AUTOMATIC = 'automatic'
+
+
+class RentalStatus(str, Enum):
+    REQUESTED = 'requested'
+    ACCEPTED = 'accepted'
+    DECLINED = 'declined'
+    CANCELLED = 'cancelled'
+    COMPLETED = 'completed'
+
+
 def _value_enum(enum_class: type[Enum]) -> SqlEnum:
     return SqlEnum(
         enum_class,
@@ -496,3 +516,73 @@ class BlogMedia(Base):
     )
 
     post = relationship('BlogPost', back_populates='media')
+
+
+class Vehicle(Base):
+    """A bike, scooter, car or jeep an approved provider offers for rent, at their own daily rate."""
+
+    __tablename__ = 'vehicles'
+
+    id = Column(Integer, primary_key=True, index=True)
+    provider_id = Column(Integer, ForeignKey('providers.id', ondelete='RESTRICT'), nullable=False, index=True)
+    kind = Column(_value_enum(VehicleKind), nullable=False, index=True)
+    title = Column(String(120), nullable=False)
+    description = Column(Text, nullable=True)
+    seats = Column(Integer, nullable=False)
+    transmission = Column(_value_enum(Transmission), nullable=True)
+    with_driver = Column(Boolean, nullable=False, default=False)
+    # Nepalese rupees per day, set by the provider.
+    daily_rate = Column(Numeric(10, 2), nullable=False)
+    destination_slug = Column(String(60), nullable=False, index=True)
+    pickup_area = Column(String(160), nullable=False)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    provider = relationship('Provider')
+
+
+class VehicleReservation(Base):
+    """A traveler's request to rent a vehicle from the first to the last day (both included)."""
+
+    __tablename__ = 'vehicle_reservations'
+
+    id = Column(Integer, primary_key=True, index=True)
+    vehicle_id = Column(Integer, ForeignKey('vehicles.id', ondelete='RESTRICT'), nullable=False, index=True)
+    tourist_id = Column(Integer, ForeignKey('users.id', ondelete='RESTRICT'), nullable=False, index=True)
+    status = Column(_value_enum(RentalStatus), nullable=False, default=RentalStatus.REQUESTED, index=True)
+    first_day = Column(Date, nullable=False)
+    last_day = Column(Date, nullable=False)
+    price_snapshot = Column(Numeric(10, 2), nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    vehicle = relationship('Vehicle')
+    tourist = relationship('User', foreign_keys=[tourist_id])
+
+    @property
+    def days(self) -> int:
+        return (self.last_day - self.first_day).days + 1

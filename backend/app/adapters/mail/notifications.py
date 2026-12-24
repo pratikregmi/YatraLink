@@ -10,7 +10,16 @@ from datetime import timedelta
 from app.config import get_settings
 from app.adapters.mail.mailer import MailDeliveryError, Mailer, get_mailer
 from app.adapters.mail.templates import notification_email, verification_email
-from app.domain.models import BloggerProfile, BloggerStatus, Booking, BookingStatus, Provider, ProviderStatus
+from app.domain.models import (
+    BloggerProfile,
+    BloggerStatus,
+    Booking,
+    BookingStatus,
+    Provider,
+    ProviderStatus,
+    RentalStatus,
+    VehicleReservation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +105,65 @@ class EmailNotifier:
                     subject=f'{tourist.full_name} cancelled their booking',
                     headline='A booking was cancelled',
                     paragraphs=[f'{tourist.full_name} cancelled their booking for {dates}.'],
+                    button_label='Open your dashboard',
+                    link=self._link('/guide'),
+                ),
+            )
+
+    def rental_requested(self, reservation: VehicleReservation) -> None:
+        owner = reservation.vehicle.provider.user
+        tourist = reservation.tourist
+        dates = f'{_day(reservation.first_day)} to {_day(reservation.last_day)}'
+        paragraphs = [f'{tourist.full_name} would like to rent your {reservation.vehicle.title} from {dates}.']
+        if reservation.notes:
+            paragraphs.append(f'Their message: “{reservation.notes}”')
+        paragraphs.append('Open your dashboard to accept or decline the request.')
+        self._send(
+            recipient=owner.email,
+            content=notification_email(
+                full_name=owner.full_name,
+                subject=f'Rental request for your {reservation.vehicle.title}',
+                headline='You have a new rental request',
+                paragraphs=paragraphs,
+                button_label='Review the request',
+                link=self._link('/guide'),
+            ),
+        )
+
+    def rental_status_changed(self, reservation: VehicleReservation, *, changed_by_owner: bool) -> None:
+        owner = reservation.vehicle.provider.user
+        tourist = reservation.tourist
+        title = reservation.vehicle.title
+        dates = f'{_day(reservation.first_day)} to {_day(reservation.last_day)}'
+        if changed_by_owner:
+            messages = {
+                RentalStatus.ACCEPTED: ('confirmed your rental of', 'Your rental is confirmed'),
+                RentalStatus.DECLINED: ('declined your request for', 'Your rental request was declined'),
+                RentalStatus.CANCELLED: ('cancelled your rental of', 'Your rental was cancelled'),
+                RentalStatus.COMPLETED: ('marked as returned', 'Your rental is complete'),
+            }
+            if reservation.status not in messages:
+                return
+            action, headline = messages[reservation.status]
+            self._send(
+                recipient=tourist.email,
+                content=notification_email(
+                    full_name=tourist.full_name,
+                    subject=f'{headline} · YatraOne',
+                    headline=headline,
+                    paragraphs=[f'{owner.full_name} has {action} the {title} for {dates}.'],
+                    button_label='Open My trips',
+                    link=self._link('/trips'),
+                ),
+            )
+        elif reservation.status == RentalStatus.CANCELLED:
+            self._send(
+                recipient=owner.email,
+                content=notification_email(
+                    full_name=owner.full_name,
+                    subject=f'{tourist.full_name} cancelled a rental',
+                    headline='A rental was cancelled',
+                    paragraphs=[f'{tourist.full_name} cancelled their rental of your {title} for {dates}.'],
                     button_label='Open your dashboard',
                     link=self._link('/guide'),
                 ),

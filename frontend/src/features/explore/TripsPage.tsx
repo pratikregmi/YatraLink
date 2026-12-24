@@ -4,6 +4,7 @@ import { getApiErrorMessage } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { cancelBooking, listMyBookings, reviewBooking, type Booking } from './api'
 import { BOOKING_STATUS_LABELS, CATEGORY_LABELS, formatDay, formatLastDay, initials } from './labels'
+import { TripRentals } from '../rentals/TripRentals'
 import { TouristShell } from './TouristShell'
 
 type TripsPageProps = {
@@ -186,7 +187,7 @@ export function TripsPage({ navigate, onRequireLogin }: TripsPageProps) {
 
         {bookings && bookings.length === 0 && (
           <div className="explore-empty">
-            <strong>No trips yet.</strong>
+            <strong>No guide trips yet.</strong>
             <p>Pick a destination, find a guide who speaks your language, and send a booking request.</p>
             <button type="button" className="tourist-primary" onClick={() => navigate('/explore')}>Explore Nepal</button>
           </div>
@@ -204,6 +205,8 @@ export function TripsPage({ navigate, onRequireLogin }: TripsPageProps) {
             <div className="trip-list">{past.map(renderTrip)}</div>
           </>
         )}
+
+        <TripRentals navigate={navigate} />
       </section>
     </TouristShell>
   )

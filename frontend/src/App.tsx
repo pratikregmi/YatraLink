@@ -14,6 +14,7 @@ import { StoriesStrip } from './features/blogs/StoriesStrip'
 import { FoodPage } from './features/food/FoodPage'
 import { TasteStrip } from './features/food/TasteStrip'
 import { StaysPage } from './features/stays/StaysPage'
+import { RentalsPage } from './features/rentals/RentalsPage'
 import { StaysStrip } from './features/stays/StaysStrip'
 import { CreditsPage } from './features/explore/CreditsPage'
 import { DestinationPage } from './features/explore/DestinationPage'
@@ -312,6 +313,10 @@ function App() {
 
   if (path === '/stays') {
     return <StaysPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/rentals') {
+    return <RentalsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/food') {

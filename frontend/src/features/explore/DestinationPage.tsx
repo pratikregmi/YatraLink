@@ -162,6 +162,16 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                 🛏️ {destination.kind === 'Trekking region' ? 'Lodges' : 'Where to stay'}
                 {destination.stay_count > 0 ? ` · ${destination.stay_count} listed` : ''} ↓
               </a>
+              <a
+                className="destination-hero-secondary"
+                href={`/rentals?destination=${destination.slug}`}
+                onClick={(event) => {
+                  event.preventDefault()
+                  navigate(`/rentals?destination=${destination.slug}`)
+                }}
+              >
+                🛵 Rent a bike or car
+              </a>
             </div>
           </section>
 

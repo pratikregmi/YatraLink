@@ -36,6 +36,14 @@ class CommentRepository:
         )
         return list(self.db.scalars(query))
 
+    def list_recent(self, *, removed: bool | None = None, limit: int = 200) -> list[StoryComment]:
+        query = select(StoryComment).options(joinedload(StoryComment.author), joinedload(StoryComment.post))
+        if removed is True:
+            query = query.where(StoryComment.removed_at.is_not(None))
+        elif removed is False:
+            query = query.where(StoryComment.removed_at.is_(None))
+        return list(self.db.scalars(query.order_by(StoryComment.id.desc()).limit(limit)))
+
     def count_by_user_since(self, user_id: int, since: datetime) -> int:
         query = select(func.count()).select_from(StoryComment).where(
             StoryComment.user_id == user_id,

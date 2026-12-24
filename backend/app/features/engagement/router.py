@@ -1,16 +1,17 @@
 """HTTP adapter for story likes and comments (mounted under /blogs)."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.clock import to_utc_datetime
 from app.core.errors import ApplicationError
 from app.domain.models import BlogPost, StoryComment, User, UserRole
-from app.features.auth.dependencies import get_current_user, get_optional_user
-from app.features.engagement.schemas import CommentAuthor, CommentCreateRequest, CommentResponse, EngagementResponse
+from app.features.auth.dependencies import get_current_user, get_optional_user, require_admin
+from app.features.engagement.schemas import AdminCommentResponse, CommentAuthor, CommentCreateRequest, CommentResponse, EngagementResponse
 from app.features.engagement.service import CommentThread, EngagementService, StoryEngagement
 from app.features.engagement.wiring import get_engagement_service
 
 router = APIRouter()
+admin_router = APIRouter()
 
 
 def _fail(error: ApplicationError) -> HTTPException:
@@ -119,3 +120,30 @@ def remove_comment(
         service.remove_comment(comment_id, current_user)
     except ApplicationError as error:
         raise _fail(error) from error
+
+
+# ---------- admin (mounted at /admin/stories) ----------
+
+
+@admin_router.get('/comments', response_model=list[AdminCommentResponse])
+def admin_comments(
+    removed: bool | None = Query(default=None),
+    _: User = Depends(require_admin),
+    service: EngagementService = Depends(get_engagement_service),
+) -> list[AdminCommentResponse]:
+    return [
+        AdminCommentResponse(
+            id=comment.id,
+            body=None if comment.is_removed else comment.body,
+            removed=comment.is_removed,
+            removed_at=to_utc_datetime(comment.removed_at),
+            is_reply=comment.parent_id is not None,
+            author_name=comment.author.full_name,
+            author_email=comment.author.email,
+            author_role=comment.author.role.value,
+            story_title=comment.post.title,
+            story_slug=comment.post.slug,
+            created_at=to_utc_datetime(comment.created_at),
+        )
+        for comment in service.admin_comments(removed=removed)
+    ]

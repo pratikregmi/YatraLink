@@ -92,8 +92,10 @@ class AdminService:
             {
                 'id': log.id,
                 'actor_user_id': log.actor_user_id,
+                'actor_name': log.actor.full_name if log.actor is not None else None,
                 'action': log.action,
                 'target_user_id': log.target_user_id,
+                'target_name': log.target.full_name if log.target is not None else None,
                 'details': log.details,
                 'created_at': log.created_at,
             }

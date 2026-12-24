@@ -69,6 +69,13 @@ class AdminOverviewResponse(BaseModel):
     bookings_by_status: dict[str, int]
     reviews_total: int
     reviews_hidden: int
+    vehicles_total: int
+    vehicles_listed: int
+    vehicles_hidden_by_admin: int
+    rentals_by_status: dict[str, int]
+    story_likes: int
+    story_comments: int
+    story_comments_removed: int
 
 
 class AdminReviewResponse(BaseModel):

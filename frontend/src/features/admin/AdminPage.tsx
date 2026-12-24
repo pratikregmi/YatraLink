@@ -6,8 +6,12 @@ import { useAuth } from '../../lib/auth'
 import { TouristShell } from '../explore/TouristShell'
 import '../guide/guide.css'
 import { getBlogSummary, getOverview, type AdminOverview, type BlogAdminSummary } from './api'
+import { AdminActivity } from './AdminActivity'
 import { AdminBlogs } from './AdminBlogs'
+import { AdminBookings } from './AdminBookings'
+import { AdminComments } from './AdminComments'
 import { AdminProviders } from './AdminProviders'
+import { AdminRentals } from './AdminRentals'
 import { AdminReviews } from './AdminReviews'
 import { AdminUsers } from './AdminUsers'
 
@@ -15,7 +19,7 @@ type AdminPageProps = {
   navigate: (path: string) => void
 }
 
-type Tab = 'guides' | 'users' | 'reviews' | 'stories'
+type Tab = 'guides' | 'users' | 'bookings' | 'rentals' | 'reviews' | 'stories' | 'comments' | 'activity'
 
 function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
   const { user, login, logout } = useAuth()
@@ -48,10 +52,11 @@ function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
           <ul>
             <li>Review new guides before travelers can see them</li>
             <li>Approve verification checks that set trust levels</li>
-            <li>Manage accounts and moderate reviews</li>
+            <li>Manage accounts, bookings and vehicle rentals</li>
+            <li>Moderate reviews, stories and comments</li>
           </ul>
         </div>
-        <small>Guide reviews and account changes are recorded in the audit log.</small>
+        <small>Every staff action is recorded in the activity log.</small>
       </aside>
 
       <main className="admin-auth-main">
@@ -145,6 +150,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
   const pendingGuides = overview ? count(overview.providers_by_status, 'pending') : 0
   const pendingStorytellers = blogSummary ? count(blogSummary.bloggers_by_status, 'pending') : 0
+  const openRentals = overview ? count(overview.rentals_by_status, 'requested') + count(overview.rentals_by_status, 'accepted') : 0
 
   return (
     <TouristShell navigate={navigate} onRequireLogin={() => undefined} active="admin">
@@ -152,7 +158,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
         <div>
           <span className="explore-eyebrow">Admin console</span>
           <h1>YatraOne operations</h1>
-          <p>Review guides and storytellers, manage accounts and moderate reviews and stories.</p>
+          <p>Review guides and storytellers, follow bookings and rentals, and moderate reviews, stories and comments.</p>
         </div>
       </section>
 
@@ -190,6 +196,22 @@ export function AdminPage({ navigate }: AdminPageProps) {
             <strong>{overview.unverified_emails}</strong>
             <span>emails not confirmed</span>
           </div>
+          <div>
+            <strong>{overview.vehicles_listed}</strong>
+            <span>vehicles listed ({overview.vehicles_total} added)</span>
+          </div>
+          <div>
+            <strong>{openRentals}</strong>
+            <span>open rental requests</span>
+          </div>
+          <div>
+            <strong>{overview.story_comments}</strong>
+            <span>story comments ({overview.story_comments_removed} removed)</span>
+          </div>
+          <div>
+            <strong>{overview.story_likes}</strong>
+            <span>story likes</span>
+          </div>
           {blogSummary && (
             <>
               <div>
@@ -210,8 +232,12 @@ export function AdminPage({ navigate }: AdminPageProps) {
           [
             ['guides', `Guides${pendingGuides ? ` (${pendingGuides} waiting)` : ''}`],
             ['users', 'Accounts'],
+            ['bookings', 'Bookings'],
+            ['rentals', `Rentals${openRentals ? ` (${openRentals} open)` : ''}`],
             ['reviews', 'Reviews'],
             ['stories', `Stories${pendingStorytellers ? ` (${pendingStorytellers} waiting)` : ''}`],
+            ['comments', 'Comments'],
+            ['activity', 'Activity'],
           ] as Array<[Tab, string]>
         ).map(([value, label]) => (
           <button type="button" key={value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>
@@ -222,8 +248,12 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
       {tab === 'guides' && <AdminProviders onChanged={refresh} />}
       {tab === 'users' && <AdminUsers />}
+      {tab === 'bookings' && <AdminBookings />}
+      {tab === 'rentals' && <AdminRentals onChanged={refresh} />}
       {tab === 'reviews' && <AdminReviews onChanged={refresh} />}
       {tab === 'stories' && <AdminBlogs navigate={navigate} onChanged={refresh} />}
+      {tab === 'comments' && <AdminComments navigate={navigate} onChanged={refresh} />}
+      {tab === 'activity' && <AdminActivity />}
     </TouristShell>
   )
 }

@@ -1,5 +1,7 @@
 import { apiClient, type ProviderCategory, type UserRole } from '../../lib/api'
+import type { Booking } from '../explore/api'
 import type { Verification, VerificationStatus } from '../guide/api'
+import type { Vehicle } from '../rentals/api'
 
 export type ProviderStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 
@@ -11,6 +13,13 @@ export type AdminOverview = {
   bookings_by_status: Record<string, number>
   reviews_total: number
   reviews_hidden: number
+  vehicles_total: number
+  vehicles_listed: number
+  vehicles_hidden_by_admin: number
+  rentals_by_status: Record<string, number>
+  story_likes: number
+  story_comments: number
+  story_comments_removed: number
 }
 
 export type AdminProvider = {
@@ -154,4 +163,67 @@ export async function listAdminBlogPosts() {
 
 export async function setBlogPostHidden(postId: number, hidden: boolean) {
   return (await apiClient.patch(`/admin/blogs/posts/${postId}/visibility`, { hidden })).data as AdminBlogPost
+}
+
+// ---------- rentals ----------
+
+export type AdminVehicle = Vehicle & {
+  is_active: boolean
+  hidden_by_admin: boolean
+  owner_email: string
+  owner_status: ProviderStatus
+  created_at: string | null
+}
+
+export async function listAdminVehicles() {
+  return (await apiClient.get('/admin/rentals/vehicles')).data as AdminVehicle[]
+}
+
+export async function setVehicleHidden(id: number, hidden: boolean) {
+  return (await apiClient.patch(`/admin/rentals/vehicles/${id}/visibility`, { hidden })).data as AdminVehicle
+}
+
+// ---------- story comments ----------
+
+export type AdminComment = {
+  id: number
+  body: string | null
+  removed: boolean
+  removed_at: string | null
+  is_reply: boolean
+  author_name: string
+  author_email: string
+  author_role: UserRole
+  story_title: string
+  story_slug: string
+  created_at: string
+}
+
+export async function listAdminComments(removed?: boolean) {
+  return (await apiClient.get('/admin/stories/comments', { params: removed === undefined ? undefined : { removed } })).data as AdminComment[]
+}
+
+export async function removeAdminComment(id: number) {
+  await apiClient.delete(`/blogs/comments/${id}`)
+}
+
+// ---------- bookings and activity ----------
+
+export async function listAllBookings() {
+  return (await apiClient.get('/bookings')).data as Booking[]
+}
+
+export type AuditEntry = {
+  id: number
+  actor_user_id: number
+  actor_name: string | null
+  action: string
+  target_user_id: number | null
+  target_name: string | null
+  details: string | null
+  created_at: string
+}
+
+export async function listAuditLogs() {
+  return (await apiClient.get('/admin/audit-logs')).data as AuditEntry[]
 }

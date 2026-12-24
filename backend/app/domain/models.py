@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Enum as SqlEnum, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Column, Date, DateTime, Enum as SqlEnum, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, false, func
 from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
@@ -536,6 +536,8 @@ class Vehicle(Base):
     destination_slug = Column(String(60), nullable=False, index=True)
     pickup_area = Column(String(160), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
+    # Set by an administrator; the owner cannot switch the listing back on while it is set.
+    hidden_by_admin = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,

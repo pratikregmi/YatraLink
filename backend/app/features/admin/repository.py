@@ -3,9 +3,21 @@
 import json
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.domain.models import AdminAuditLog, Booking, Provider, ProviderVerification, Review, User, VerificationStatus
+from app.domain.models import (
+    AdminAuditLog,
+    Booking,
+    Provider,
+    ProviderVerification,
+    Review,
+    StoryComment,
+    StoryLike,
+    User,
+    Vehicle,
+    VehicleReservation,
+    VerificationStatus,
+)
 
 
 class AuditLogRepository:
@@ -29,7 +41,13 @@ class AuditLogRepository:
         return log
 
     def list_recent(self) -> list[AdminAuditLog]:
-        return self.db.query(AdminAuditLog).order_by(AdminAuditLog.id.desc()).all()
+        return (
+            self.db.query(AdminAuditLog)
+            .options(joinedload(AdminAuditLog.actor), joinedload(AdminAuditLog.target))
+            .order_by(AdminAuditLog.id.desc())
+            .limit(300)
+            .all()
+        )
 
 
 class AdminReportRepository:
@@ -54,6 +72,16 @@ class AdminReportRepository:
             'bookings_by_status': self._grouped(Booking.status),
             'reviews_total': self.db.query(func.count(Review.id)).scalar() or 0,
             'reviews_hidden': self.db.query(func.count(Review.id)).filter(Review.is_hidden.is_(True)).scalar() or 0,
+            'vehicles_total': self.db.query(func.count(Vehicle.id)).scalar() or 0,
+            'vehicles_listed': self.db.query(func.count(Vehicle.id))
+            .filter(Vehicle.is_active.is_(True), Vehicle.hidden_by_admin.is_(False))
+            .scalar()
+            or 0,
+            'vehicles_hidden_by_admin': self.db.query(func.count(Vehicle.id)).filter(Vehicle.hidden_by_admin.is_(True)).scalar() or 0,
+            'rentals_by_status': self._grouped(VehicleReservation.status),
+            'story_likes': self.db.query(func.count(StoryLike.id)).scalar() or 0,
+            'story_comments': self.db.query(func.count(StoryComment.id)).filter(StoryComment.removed_at.is_(None)).scalar() or 0,
+            'story_comments_removed': self.db.query(func.count(StoryComment.id)).filter(StoryComment.removed_at.is_not(None)).scalar() or 0,
         }
 
     def latest_reviews(self, limit: int = 200) -> list[Review]:

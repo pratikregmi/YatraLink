@@ -24,7 +24,7 @@ export type Vehicle = {
   trust_level: Guide['trust_level']
 }
 
-export type MyVehicle = Omit<Vehicle, 'owner' | 'trust_level'> & { is_active: boolean }
+export type MyVehicle = Omit<Vehicle, 'owner' | 'trust_level'> & { is_active: boolean; hidden_by_admin: boolean }
 
 export type VehicleInput = {
   kind: VehicleKind

@@ -6,10 +6,10 @@ from app.features.admin import router as admin_endpoint
 from app.features.auth import router as auth_endpoint
 from app.features.blogs.router import admin_router as blogs_admin_router, router as blogs_router
 from app.features.bookings import router as bookings_endpoint
-from app.features.engagement.router import router as engagement_router
+from app.features.engagement.router import admin_router as engagement_admin_router, router as engagement_router
 from app.features.explore.router import router as explore_router
 from app.features.providers import router as providers_endpoint
-from app.features.rentals.router import router as rentals_router
+from app.features.rentals.router import admin_router as rentals_admin_router, router as rentals_router
 from app.features.rides.router import router as rides_router
 from app.features.stays.router import router as stays_router
 
@@ -25,3 +25,5 @@ router.include_router(blogs_admin_router, prefix='/admin/blogs', tags=['admin'])
 router.include_router(rides_router, prefix='/rides', tags=['rides'])
 router.include_router(stays_router, prefix='/stays', tags=['stays'])
 router.include_router(rentals_router, prefix='/rentals', tags=['rentals'])
+router.include_router(rentals_admin_router, prefix='/admin/rentals', tags=['admin'])
+router.include_router(engagement_admin_router, prefix='/admin/stories', tags=['admin'])

@@ -379,7 +379,7 @@ export function GuideVehicles({ approved }: { approved: boolean }) {
                   <strong>{vehicle.title}</strong>
                   <small>
                     {formatRupees(vehicle.daily_rate)}/day · {vehicle.pickup_area}, {vehicle.destination.name}
-                    {vehicle.is_active ? '' : ' · hidden'}
+                    {vehicle.hidden_by_admin ? ' · hidden by YatraOne (contact support)' : vehicle.is_active ? '' : ' · hidden'}
                   </small>
                 </div>
               </div>

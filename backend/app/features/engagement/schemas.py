@@ -29,3 +29,17 @@ class EngagementResponse(BaseModel):
     liked_by_me: bool
     comment_count: int
     comments: list[CommentResponse]
+
+
+class AdminCommentResponse(BaseModel):
+    id: int
+    body: str | None
+    removed: bool
+    removed_at: datetime | None
+    is_reply: bool
+    author_name: str
+    author_email: str
+    author_role: str
+    story_title: str
+    story_slug: str
+    created_at: datetime

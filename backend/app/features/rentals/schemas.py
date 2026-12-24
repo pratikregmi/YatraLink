@@ -74,6 +74,7 @@ class MyVehicleResponse(BaseModel):
     destination: PlaceRef
     pickup_area: str
     is_active: bool
+    hidden_by_admin: bool = False
 
 
 class ReservationCreateRequest(BaseModel):
@@ -110,3 +111,15 @@ class ReservationResponse(BaseModel):
     owner: OwnerRef
     tourist_name: str
     created_at: datetime | None
+
+
+class AdminVehicleResponse(VehicleResponse):
+    is_active: bool
+    hidden_by_admin: bool
+    owner_email: str
+    owner_status: str
+    created_at: datetime | None = None
+
+
+class VehicleVisibilityRequest(BaseModel):
+    hidden: bool

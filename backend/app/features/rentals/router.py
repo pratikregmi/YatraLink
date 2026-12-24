@@ -4,9 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.errors import ApplicationError
 from app.domain.models import User, Vehicle, VehicleKind, VehicleReservation
-from app.features.auth.dependencies import get_current_user
+from app.features.auth.dependencies import get_current_user, require_admin
 from app.features.explore.static_catalog import StaticDestinationCatalog
 from app.features.rentals.schemas import (
+    AdminVehicleResponse,
+    VehicleVisibilityRequest,
     KIND_LABELS,
     MyVehicleResponse,
     OwnerRef,
@@ -22,6 +24,7 @@ from app.features.rentals.service import PublicVehicle, RentalService, VehicleDe
 from app.features.rentals.wiring import get_rental_service
 
 router = APIRouter()
+admin_router = APIRouter()
 _destinations = StaticDestinationCatalog()
 
 
@@ -71,6 +74,7 @@ def _mine(vehicle: Vehicle) -> MyVehicleResponse:
         destination=_place(vehicle.destination_slug),
         pickup_area=vehicle.pickup_area,
         is_active=vehicle.is_active,
+        hidden_by_admin=vehicle.hidden_by_admin,
     )
 
 
@@ -208,5 +212,41 @@ def change_reservation_status(
 ) -> ReservationResponse:
     try:
         return _reservation(service.change_status(actor=user, reservation_id=reservation_id, status=payload.status))
+    except ApplicationError as error:
+        raise _fail(error) from error
+
+
+# ---------- admin (mounted at /admin/rentals) ----------
+
+
+def _admin(item: PublicVehicle) -> AdminVehicleResponse:
+    vehicle = item.vehicle
+    return AdminVehicleResponse(
+        **_public(item).model_dump(),
+        is_active=vehicle.is_active,
+        hidden_by_admin=vehicle.hidden_by_admin,
+        owner_email=vehicle.provider.user.email,
+        owner_status=vehicle.provider.status.value,
+        created_at=vehicle.created_at,
+    )
+
+
+@admin_router.get('/vehicles', response_model=list[AdminVehicleResponse])
+def admin_vehicles(
+    _: User = Depends(require_admin),
+    service: RentalService = Depends(get_rental_service),
+) -> list[AdminVehicleResponse]:
+    return [_admin(item) for item in service.admin_vehicles()]
+
+
+@admin_router.patch('/vehicles/{vehicle_id}/visibility', response_model=AdminVehicleResponse)
+def admin_vehicle_visibility(
+    vehicle_id: int,
+    payload: VehicleVisibilityRequest,
+    current_admin: User = Depends(require_admin),
+    service: RentalService = Depends(get_rental_service),
+) -> AdminVehicleResponse:
+    try:
+        return _admin(service.set_hidden_by_admin(actor=current_admin, vehicle_id=vehicle_id, hidden=payload.hidden))
     except ApplicationError as error:
         raise _fail(error) from error

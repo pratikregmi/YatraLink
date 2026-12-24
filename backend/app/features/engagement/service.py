@@ -9,6 +9,7 @@ from app.core.clock import utc_now
 from app.core.errors import ApplicationError
 from app.core.ports import UnitOfWork
 from app.domain.models import BlogPost, StoryComment, StoryLike, User, UserRole
+from app.features.admin.ports import AuditLog
 from app.features.engagement.ports import Comments, Likes, PublicStories
 
 MAX_COMMENT_LENGTH = 1000
@@ -45,12 +46,14 @@ class EngagementService:
         stories: PublicStories,
         likes: Likes,
         comments: Comments,
+        audit: AuditLog,
         now: Callable[[], datetime] = utc_now,
     ):
         self.uow = uow
         self.stories = stories
         self.likes = likes
         self.comments = comments
+        self.audit = audit
         self.now = now
 
     def _story(self, slug: str) -> BlogPost:
@@ -149,4 +152,16 @@ class EngagementService:
         comment.body = ''
         comment.removed_at = self.now()
         comment.removed_by_user_id = user.id
+        if user.role == UserRole.ADMIN and user.id != comment.user_id:
+            self.audit.add(
+                user.id,
+                'comment.removed',
+                comment.user_id,
+                {'comment_id': comment.id, 'story': comment.post.title},
+            )
         self.uow.commit()
+
+    # ---------- admin ----------
+
+    def admin_comments(self, *, removed: bool | None = None) -> list[StoryComment]:
+        return self.comments.list_recent(removed=removed)

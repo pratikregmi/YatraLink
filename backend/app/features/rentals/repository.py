@@ -19,7 +19,7 @@ class VehicleRepository:
         return _with_owner(self.db.query(Vehicle)).filter(Vehicle.id == vehicle_id).first()
 
     def list_public(self, *, destination_slug: str | None = None, kind: VehicleKind | None = None) -> list[Vehicle]:
-        query = _with_owner(self.db.query(Vehicle)).filter(Vehicle.is_active.is_(True))
+        query = _with_owner(self.db.query(Vehicle)).filter(Vehicle.is_active.is_(True), Vehicle.hidden_by_admin.is_(False))
         if destination_slug:
             query = query.filter(Vehicle.destination_slug == destination_slug)
         if kind is not None:
@@ -28,6 +28,9 @@ class VehicleRepository:
 
     def list_for_provider(self, provider_id: int) -> list[Vehicle]:
         return self.db.query(Vehicle).filter(Vehicle.provider_id == provider_id).order_by(Vehicle.id.desc()).all()
+
+    def list_all(self) -> list[Vehicle]:
+        return _with_owner(self.db.query(Vehicle)).order_by(Vehicle.id.desc()).all()
 
 
 class ReservationRepository:

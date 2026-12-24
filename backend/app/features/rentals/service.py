@@ -22,6 +22,7 @@ from app.domain.models import (
     VehicleKind,
     VehicleReservation,
 )
+from app.features.admin.ports import AuditLog
 from app.features.rentals.ports import KnownDestinations, RentalProviders, Reservations, TrustLevels, Vehicles
 
 MAX_RENTAL_DAYS = 60
@@ -60,6 +61,7 @@ def is_public(vehicle: Vehicle) -> bool:
     provider = vehicle.provider
     return (
         vehicle.is_active
+        and not vehicle.hidden_by_admin
         and provider is not None
         and provider.status == ProviderStatus.APPROVED
         and provider.user is not None
@@ -78,6 +80,7 @@ class RentalService:
         trust: TrustLevels,
         destinations: KnownDestinations,
         notifier: Notifier,
+        audit: AuditLog,
         today=date.today,
     ):
         self.uow = uow
@@ -87,6 +90,7 @@ class RentalService:
         self.trust = trust
         self.destinations = destinations
         self.notifier = notifier
+        self.audit = audit
         self.today = today
 
     # ---------- public ----------
@@ -166,6 +170,32 @@ class RentalService:
         self.uow.refresh(vehicle)
         return vehicle
 
+    # ---------- admin ----------
+
+    def admin_vehicles(self) -> list[PublicVehicle]:
+        vehicles = self.vehicles.list_all()
+        levels = self.trust.trust_levels(sorted({item.provider_id for item in vehicles}))
+        return [PublicVehicle(item, levels.get(item.provider_id, 'unverified')) for item in vehicles]
+
+    def set_hidden_by_admin(self, *, actor: User, vehicle_id: int, hidden: bool) -> PublicVehicle:
+        if actor.role != UserRole.ADMIN:
+            raise ApplicationError('Administrator access required', 403)
+        vehicle = self.vehicles.get(vehicle_id)
+        if vehicle is None:
+            raise ApplicationError('Vehicle not found', 404)
+        if vehicle.hidden_by_admin != hidden:
+            vehicle.hidden_by_admin = hidden
+            self.audit.add(
+                actor.id,
+                'vehicle.hidden' if hidden else 'vehicle.shown',
+                vehicle.provider.user_id,
+                {'vehicle_id': vehicle.id, 'title': vehicle.title},
+            )
+            self.uow.commit()
+        vehicle = self.vehicles.get(vehicle_id)
+        level = self.trust.trust_levels([vehicle.provider_id]).get(vehicle.provider_id, 'unverified')
+        return PublicVehicle(vehicle, level)
+
     # ---------- reservations ----------
 
     def reserve(self, *, tourist: User, vehicle_id: int, first_day: date, last_day: date, notes: str | None) -> VehicleReservation:
@@ -232,6 +262,13 @@ class RentalService:
             if overlap is not None:
                 raise ApplicationError('You already accepted a reservation for some of those days', 409)
         reservation.status = status
+        if is_admin and not (is_owner or is_tourist):
+            self.audit.add(
+                actor.id,
+                'rental.status_changed',
+                reservation.tourist_id,
+                {'reservation_id': reservation.id, 'status': status.value},
+            )
         self.uow.commit()
         self.uow.refresh(reservation)
         self.notifier.rental_status_changed(reservation, changed_by_owner=is_owner)

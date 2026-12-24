@@ -7,6 +7,7 @@ from app.adapters.mail.wiring import build_notifier
 from app.adapters.persistence.database import get_db
 from app.adapters.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from app.core.ports import Notifier
+from app.features.admin.repository import AuditLogRepository
 from app.features.explore.static_catalog import StaticDestinationCatalog
 from app.features.providers.repository import ProviderRepository
 from app.features.rentals.repository import ReservationRepository, VehicleRepository
@@ -24,6 +25,7 @@ def build_rental_service(db: Session, *, notifier: Notifier | None = None, today
         trust=build_verification_service(db),
         destinations=StaticDestinationCatalog(),
         notifier=notifier or build_notifier(),
+        audit=AuditLogRepository(db),
         **extra,
     )
 

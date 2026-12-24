@@ -8,6 +8,7 @@ import { destinationPhoto } from '../explore/photos'
 import { TouristShell } from '../explore/TouristShell'
 import { formatRupees, KIND_ICON, KIND_LABEL, listVehicles, type Vehicle, type VehicleKind } from './api'
 import { ReserveDialog } from './ReserveDialog'
+import { AddToTrip } from '../trips/AddToTrip'
 import '../stays/stays.css'
 import './rentals.css'
 
@@ -55,9 +56,12 @@ export function VehicleCard({ vehicle, onReserve }: { vehicle: Vehicle; onReserv
         <span className="vehicle-card-rate">
           <strong>{formatRupees(vehicle.daily_rate)}</strong> / day
         </span>
-        <button type="button" className="stay-card-book" onClick={onReserve}>
-          Reserve
-        </button>
+        <div className="vehicle-card-buttons">
+          <AddToTrip kind="vehicle" refId={vehicle.id} name={vehicle.title} variant="small" />
+          <button type="button" className="stay-card-book" onClick={onReserve}>
+            Reserve
+          </button>
+        </div>
       </div>
     </article>
   )

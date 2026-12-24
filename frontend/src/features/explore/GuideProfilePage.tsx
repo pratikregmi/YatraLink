@@ -16,6 +16,7 @@ import {
 import { RatingSummary, TrustBadge } from './GuideCard'
 import { CATEGORY_LABELS, formatDay, formatLastDay, formatRate, initials } from './labels'
 import { TouristShell } from './TouristShell'
+import { AddToTrip } from '../trips/AddToTrip'
 
 type GuideProfilePageProps = {
   guideId: number
@@ -210,6 +211,9 @@ export function GuideProfilePage({ guideId, navigate, onRequireLogin }: GuidePro
                 <div className="profile-badges">
                   <RatingSummary guide={guide} />
                   <TrustBadge level={guide.trust_level} />
+                </div>
+                <div className="profile-plan">
+                  <AddToTrip kind="guide" refId={guide.id} name={guide.full_name} />
                 </div>
               </div>
             </header>

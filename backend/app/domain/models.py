@@ -637,3 +637,63 @@ class StoryComment(Base):
     @property
     def is_removed(self) -> bool:
         return self.removed_at is not None
+
+
+class TripPlan(Base):
+    """A traveler's own day-by-day plan. Private: only its owner can see or change it."""
+
+    __tablename__ = 'trip_plans'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    title = Column(String(120), nullable=False)
+    start_date = Column(Date, nullable=True)
+    day_count = Column(Integer, nullable=False, default=3)
+    notes = Column(Text, nullable=False, default='')
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    items = relationship(
+        'TripPlanItem',
+        back_populates='plan',
+        cascade='all, delete-orphan',
+        order_by='TripPlanItem.position',
+    )
+
+
+class TripPlanItem(Base):
+    """One thing in a plan: a destination, stay, guide, vehicle, community, dish or a note.
+
+    `day` is 1-based; no day means the item sits in the plan's ideas list. `ref` is the
+    slug or id of what it points to and is looked up again on every read, so a listing
+    that is later hidden shows as no longer available instead of stale details.
+    """
+
+    __tablename__ = 'trip_plan_items'
+
+    id = Column(Integer, primary_key=True, index=True)
+    plan_id = Column(Integer, ForeignKey('trip_plans.id', ondelete='CASCADE'), nullable=False, index=True)
+    day = Column(Integer, nullable=True)
+    position = Column(Integer, nullable=False, default=0)
+    kind = Column(String(20), nullable=False)
+    ref = Column(String(80), nullable=False, default='')
+    note = Column(Text, nullable=False, default='')
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    plan = relationship('TripPlan', back_populates='items')

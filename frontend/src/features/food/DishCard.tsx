@@ -2,6 +2,7 @@ import type { Dish } from '../explore/api'
 import { photoByKey } from '../explore/photos'
 import { CATEGORY_ICON, DIET_LABEL } from './dishMeta'
 import './food.css'
+import { AddToTrip } from '../trips/AddToTrip'
 
 type DishCardProps = {
   dish: Dish
@@ -44,6 +45,7 @@ export function DishCard({ dish, navigate, compact = false, highlight = false }:
         </p>
         <div className="dish-card-footer">
           <span className={`dish-diet dish-diet--${dish.diet}`}>{DIET_LABEL[dish.diet]}</span>
+          {!compact && <AddToTrip kind="food" refId={dish.slug} name={dish.name} variant="small" />}
           {!compact && (
             <div className="dish-card-places" aria-label="Destinations">
               {dish.destinations.slice(0, 6).map((destination) => (

@@ -3,6 +3,7 @@ import { openInMapsUrl } from '../explore/map/geo'
 import { destinationPhoto, photoByKey, placePhoto } from '../explore/photos'
 import type { Stay } from './api'
 import { formatAltitude, KIND_ICON } from './links'
+import { AddToTrip } from '../trips/AddToTrip'
 
 export type StayCardActions = {
   /** Show which destination the stay is in (on the all-stays page). */
@@ -91,6 +92,7 @@ export function StayCard({ stay, open, onToggle, transitionName, showDestination
               ) : (
                 <span className="stay-card-no-site">Reserve locally or through your guide</span>
               )}
+              <AddToTrip kind="stay" refId={stay.slug} name={stay.name} variant="small" />
               <a className="stay-card-action" href={openInMapsUrl(stay.maps_query)} target="_blank" rel="noopener noreferrer">
                 📍 Map
               </a>

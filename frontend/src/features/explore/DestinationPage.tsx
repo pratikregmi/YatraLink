@@ -18,6 +18,7 @@ import { DestinationHighlights } from './DestinationHighlights'
 import { DestinationStays } from '../stays/DestinationStays'
 import { CultureStrip } from '../cultures/CultureStrip'
 import { TrekRoutePanel } from '../stays/TrekRoutePanel'
+import { AddToTrip } from '../trips/AddToTrip'
 
 type DestinationPageProps = {
   slug: string
@@ -173,6 +174,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
               >
                 🛵 Rent a bike or car
               </a>
+              <AddToTrip kind="destination" refId={destination.slug} name={destination.name} variant="light" />
             </div>
           </section>
 

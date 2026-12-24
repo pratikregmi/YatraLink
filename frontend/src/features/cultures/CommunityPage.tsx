@@ -7,6 +7,7 @@ import { TouristShell } from '../explore/TouristShell'
 import { ZONE_ICON, getCommunity, listCommunities, type Community, type Garment } from './api'
 import { CommunityCard } from './CulturesPage'
 import { CommunityPhoto } from './CommunityPhoto'
+import { AddToTrip } from '../trips/AddToTrip'
 import './cultures.css'
 
 type Props = {
@@ -113,6 +114,7 @@ export function CommunityPage({ slug, navigate, onRequireLogin }: Props) {
                   <dd>{community.language}</dd>
                 </div>
               </dl>
+              <AddToTrip kind="culture" refId={community.slug} name={`${community.name} culture`} />
             </div>
           </header>
 

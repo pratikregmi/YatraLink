@@ -1,0 +1,837 @@
+/* ---------- Add to trip ---------- */
+
+/* The site root uses a dark colour scheme; planner controls sit on white, so keep them light. */
+.add-to-trip-panel,
+.plans-section,
+.plan-page {
+  color-scheme: light;
+}
+
+.add-to-trip-panel :is(input, select, textarea),
+.plans-section :is(input, select, textarea),
+.plan-page :is(input, select, textarea) {
+  background-color: #fff;
+  color: var(--text, #183d5a);
+}
+
+.add-to-trip {
+  position: relative;
+  display: inline-flex;
+}
+
+.add-to-trip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--dark-blue, #063c68);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.add-to-trip-button:hover,
+.add-to-trip-button[aria-expanded='true'] {
+  border-color: var(--blue, #0877c7);
+  background: #eef6fc;
+}
+
+.add-to-trip--light .add-to-trip-button {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+.add-to-trip--light .add-to-trip-button:hover,
+.add-to-trip--light .add-to-trip-button[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.add-to-trip--light .add-to-trip-panel {
+  right: 0;
+  left: auto;
+}
+
+.add-to-trip--small .add-to-trip-button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.add-to-trip-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 10px;
+  width: min(320px, 86vw);
+  padding: 14px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(6, 60, 104, 0.18);
+  color: var(--text, #183d5a);
+  text-align: left;
+}
+
+.add-to-trip-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted, #6c8192);
+}
+
+.add-to-trip-loading {
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.add-to-trip-list {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.add-to-trip-list button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 10px;
+  background: var(--light-bg, #f5f8fa);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-to-trip-list button:hover:not(:disabled) {
+  border-color: var(--blue, #0877c7);
+  background: #eef6fc;
+}
+
+.add-to-trip-list strong {
+  font-size: 14px;
+}
+
+.add-to-trip-list small {
+  font-size: 12px;
+  color: var(--muted, #6c8192);
+}
+
+.add-to-trip-new {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.add-to-trip-new label {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #6c8192);
+}
+
+.add-to-trip-new input {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.add-to-trip-done {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.add-to-trip-done strong {
+  color: #17703f;
+}
+
+.add-to-trip-done span {
+  color: var(--muted, #6c8192);
+}
+
+.add-to-trip-done .tourist-primary {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+/* ---------- Plans on My trips ---------- */
+
+.plans-section {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 34px;
+}
+
+.plans-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plans-section-heading .destination-section-title {
+  margin: 0;
+}
+
+.plans-section-heading p {
+  margin: 4px 0 0;
+  color: var(--muted, #6c8192);
+}
+
+.plan-create {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(150px, 1fr) 90px;
+  gap: 12px;
+  align-items: end;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.plan-create label,
+.plan-header-controls label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted, #6c8192);
+}
+
+.plan-create input,
+.plan-create select,
+.plan-header-controls input,
+.plan-header-controls select {
+  padding: 9px 10px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text, #183d5a);
+  font: inherit;
+  font-size: 14px;
+}
+
+.plan-create-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 12px;
+  align-items: center;
+}
+
+.plans-empty {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 18px;
+  border: 1px dashed #c9d8e3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.plans-empty > span {
+  font-size: 30px;
+}
+
+.plans-empty p {
+  margin: 4px 0 0;
+  color: var(--muted, #6c8192);
+}
+
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.plan-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #ffffff 0%, #f1f7fc 100%);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.plan-card:hover {
+  border-color: var(--blue, #0877c7);
+  box-shadow: 0 10px 26px rgba(6, 60, 104, 0.1);
+  transform: translateY(-2px);
+}
+
+.plan-card h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.plan-card h3 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark-blue, #063c68);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The whole card opens the plan. */
+.plan-card h3 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.plan-card-meta,
+.plan-card-places {
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-card-places {
+  color: var(--text, #183d5a);
+}
+
+/* ---------- Plan page ---------- */
+
+.plan-page {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 40px;
+}
+
+.plan-breadcrumb {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-breadcrumb button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue, #0877c7);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plan-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #063c68 0%, #0877c7 100%);
+  color: #fff;
+}
+
+.plan-header-main {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 6px;
+}
+
+.plan-header .explore-eyebrow {
+  color: #bfe1ff;
+}
+
+.plan-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.plan-rename {
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plan-rename:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.plan-page .plan-title-input {
+  width: 100%;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+}
+
+.plan-page .plan-title-input:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.plan-page .plan-title-input:focus {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+.plan-header-meta {
+  font-size: 15px;
+  color: #d6ebfb;
+}
+
+.plan-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.plan-header-controls label {
+  color: #d6ebfb;
+}
+
+.plan-header-controls .tourist-link-button--danger {
+  padding: 9px 4px;
+  color: #ffd1d1;
+}
+
+.plan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 22px;
+  align-items: start;
+}
+
+.plan-days {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-day,
+.plan-ideas,
+.plan-find,
+.plan-notes {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.plan-day h2,
+.plan-side h2 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 18px;
+  color: var(--dark-blue, #063c68);
+}
+
+.plan-day h2 small,
+.plan-side h2 small {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted, #6c8192);
+}
+
+.plan-side {
+  position: sticky;
+  top: 86px;
+  display: grid;
+  gap: 16px;
+}
+
+.plan-side p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-day-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-day-bookings {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-day-bookings li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #eaf7ef;
+  font-size: 14px;
+  font-weight: 600;
+  color: #17603a;
+}
+
+.plan-day-bookings em {
+  margin-left: auto;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.plan-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 12px;
+  background: var(--light-bg, #f5f8fa);
+}
+
+.plan-item--note {
+  background: #fffbea;
+  border-color: #f2e6b3;
+}
+
+.plan-item--gone {
+  opacity: 0.7;
+}
+
+.plan-item-thumb {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e3eef7;
+  font-size: 24px;
+}
+
+.plan-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.plan-item-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plan-item-kind {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, #6c8192);
+}
+
+.plan-item-title {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark-blue, #063c68);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.plan-item-title:hover {
+  color: var(--blue, #0877c7);
+  text-decoration: underline;
+}
+
+.plan-item-subtitle {
+  font-size: 13px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-item-note,
+.plan-item-note-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plan-item-note {
+  color: #5c4a10;
+}
+
+.plan-item-note-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.plan-item-note-form textarea,
+.plan-notes textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.plan-item-note-form div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.plan-item-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.plan-item-controls select {
+  min-width: 86px;
+  padding: 5px 8px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.plan-item-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.plan-item-buttons button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text, #183d5a);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.plan-item-buttons button:hover:not(:disabled) {
+  border-color: var(--blue, #0877c7);
+  color: var(--blue, #0877c7);
+}
+
+.plan-item-buttons button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.plan-add-note {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--blue, #0877c7);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plan-find-places {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-find-places li {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.plan-find-places span,
+.plan-find-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plan-find-places button,
+.plan-find-links button {
+  padding: 6px 11px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 999px;
+  background: var(--light-bg, #f5f8fa);
+  color: var(--dark-blue, #063c68);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plan-find-places button:hover,
+.plan-find-links button:hover {
+  border-color: var(--blue, #0877c7);
+  background: #eef6fc;
+}
+
+.plan-notes small {
+  font-size: 12px;
+  color: var(--muted, #6c8192);
+}
+
+/* The sidebar is narrow: controls go on their own row under the text. */
+.plan-side .plan-item {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+.plan-side .plan-item-thumb {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.plan-side .plan-item-controls {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan-side {
+    position: static;
+  }
+}
+
+@media (max-width: 620px) {
+  .plan-create {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .plan-create-title {
+    grid-column: 1 / -1;
+  }
+
+  .plan-header {
+    padding: 18px;
+  }
+
+  .plan-item {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .plan-item-thumb {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  .plan-item-controls {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-card,
+  .add-to-trip-button {
+    transition: none;
+  }
+
+  .plan-card:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Where the button sits on other pages ---------- */
+
+.vehicle-card-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vehicle-card-buttons .add-to-trip-panel {
+  right: 0;
+  left: auto;
+}
+
+.profile-plan {
+  margin-top: 12px;
+}
+
+.culture-facts + .add-to-trip {
+  margin-top: 16px;
+}
+
+.dish-card-footer .add-to-trip {
+  margin-left: auto;
+}
+
+.dish-card-footer .add-to-trip-panel {
+  right: 0;
+  left: auto;
+}

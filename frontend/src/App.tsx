@@ -4,6 +4,7 @@ import { AuthModal } from './components/auth/AuthModal'
 import { Logo } from './components/brand/Logo'
 import { SiteHeader } from './components/layout/SiteHeader'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { RETURN_TO_KEY } from './lib/navigation'
 import { AdminPage } from './features/admin/AdminPage'
 import { BlogAuthorPage } from './features/blogs/BlogAuthorPage'
 import { BlogEditor } from './features/blogs/BlogEditor'
@@ -24,6 +25,7 @@ import { ExplorePage } from './features/explore/ExplorePage'
 import { GuideProfilePage } from './features/explore/GuideProfilePage'
 import { PopularDestinations } from './features/explore/PopularDestinations'
 import { TripsPage } from './features/explore/TripsPage'
+import { PlanPage } from './features/trips/PlanPage'
 import { GuideDashboard } from './features/guide/GuideDashboard'
 import type { UserResponse } from './lib/api'
 import { useAuth } from './lib/auth'
@@ -79,14 +81,11 @@ const REVEAL_SELECTOR = [
 ].join(', ')
 
 const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures']
-const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/']
 
 function isLandingPath(pathname: string) {
   return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 }
-
-// Where to send a traveler after they log in from a gated page (guides, trips).
-const RETURN_TO_KEY = 'yatra-return-to'
 
 function takeReturnPath() {
   const value = window.sessionStorage.getItem(RETURN_TO_KEY)
@@ -214,6 +213,7 @@ function App() {
   const blogAuthorRoute = path.match(/^\/blogs\/authors\/(\d+)\/?$/)
   const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
   const cultureRoute = path.match(/^\/cultures\/([a-z0-9-]+)\/?$/)
+  const planRoute = path.match(/^\/trips\/plans\/(\d+)\/?$/)
   const blogEditRoute = path.match(/^\/blogger\/posts\/(\d+)\/?$/)
 
   if (path === '/account') {
@@ -361,6 +361,10 @@ function App() {
         onRequireLogin={() => navigate('/storyteller/login')}
       />
     )
+  }
+
+  if (planRoute) {
+    return loading ? null : <PlanPage key={planRoute[1]} planId={Number(planRoute[1])} navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/trips') {

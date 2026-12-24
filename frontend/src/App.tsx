@@ -26,6 +26,7 @@ import { GuideProfilePage } from './features/explore/GuideProfilePage'
 import { PopularDestinations } from './features/explore/PopularDestinations'
 import { TripsPage } from './features/explore/TripsPage'
 import { PlanPage } from './features/trips/PlanPage'
+import { PermitsPage } from './features/travel/PermitsPage'
 import { GuideDashboard } from './features/guide/GuideDashboard'
 import type { UserResponse } from './lib/api'
 import { useAuth } from './lib/auth'
@@ -80,7 +81,7 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits']
 const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/']
 
 function isLandingPath(pathname: string) {
@@ -328,6 +329,10 @@ function App() {
 
   if (cultureRoute) {
     return <CommunityPage key={cultureRoute[1]} slug={cultureRoute[1]} navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/permits') {
+    return <PermitsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/food') {

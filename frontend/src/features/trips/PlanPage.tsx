@@ -23,6 +23,7 @@ import {
   type Plan,
   type PlanItem,
 } from './api'
+import { PlanPermits } from '../travel/PlanPermits'
 import './trips.css'
 
 type PlanPageProps = {
@@ -450,6 +451,8 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
             {ideas.length > 0 ? list(ideas) : <p className="plan-day-empty">Use “Add to trip” on any place, stay, guide, rental or culture page.</p>}
             <AddNote plan={plan} day={null} busy={busy} onChange={change} />
           </section>
+
+          <PlanPermits destinations={places.map(([slug]) => slug)} navigate={navigate} />
 
           <section className="plan-find" aria-labelledby="plan-find-title">
             <h2 id="plan-find-title">Find more to add</h2>

@@ -19,6 +19,7 @@ import { DestinationStays } from '../stays/DestinationStays'
 import { CultureStrip } from '../cultures/CultureStrip'
 import { TrekRoutePanel } from '../stays/TrekRoutePanel'
 import { AddToTrip } from '../trips/AddToTrip'
+import { DestinationTravelInfo } from '../travel/DestinationTravelInfo'
 
 type DestinationPageProps = {
   slug: string
@@ -191,6 +192,8 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
             <div className="destination-main">
               <p className="destination-summary">{destination.summary}</p>
 
+              <DestinationTravelInfo destinationSlug={destination.slug} destinationName={destination.name} navigate={navigate} />
+
               <h2 className="destination-section-title">Places to visit</h2>
               <div className="place-list">
                 {destination.places.map((place) => (
@@ -318,6 +321,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
               <div>
                 <span>Best time to visit</span>
                 <p>{destination.best_time}</p>
+                <a className="tourist-link-button" href="#travel-info">Seasons, permits and fees ↑</a>
               </div>
               <div>
                 <span>Getting there</span>

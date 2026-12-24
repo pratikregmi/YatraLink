@@ -1,0 +1,508 @@
+/* ---------- Destination section ---------- */
+
+.travel-info {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 34px;
+}
+
+.travel-info .destination-section-title {
+  margin-bottom: 0;
+}
+
+.travel-season {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.travel-season p {
+  margin: 0;
+}
+
+.travel-season-best {
+  font-weight: 600;
+  color: var(--dark-blue, #063c68);
+}
+
+.travel-season-note {
+  color: var(--text, #183d5a);
+}
+
+.month-strip-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.month-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  border-radius: 9px;
+  background: #f1f5f8;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #6c8192);
+}
+
+.month small {
+  min-height: 16px;
+  font-size: 12px;
+}
+
+.month--popular {
+  background: #dff1e6;
+  color: #17603a;
+}
+
+.month--monsoon {
+  background: #e5eefb;
+  color: #2a4f86;
+}
+
+.month--popular.month--monsoon {
+  background: linear-gradient(180deg, #dff1e6 50%, #e5eefb 50%);
+}
+
+.month--dry {
+  box-shadow: inset 0 -3px 0 #f2c14e;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted, #6c8192);
+}
+
+.month-legend li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.month-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.month-dot--popular {
+  background: #9fd8b4;
+}
+
+.travel-climate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.travel-climate div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--light-bg, #f5f8fa);
+}
+
+.travel-climate dt {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted, #6c8192);
+}
+
+.travel-climate dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text, #183d5a);
+}
+
+.travel-source-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #6c8192);
+}
+
+.travel-source-line a {
+  color: inherit;
+}
+
+.travel-guide-rule {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid #f2dca5;
+  border-radius: 16px;
+  background: #fff8e6;
+  color: #5c4510;
+}
+
+.travel-guide-rule p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.travel-guide-rule-exception {
+  font-size: 14px !important;
+  color: #7a5c14;
+}
+
+.travel-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef6fc;
+  font-size: 14px;
+  color: var(--dark-blue, #063c68);
+}
+
+.travel-notice span {
+  font-weight: 700;
+}
+
+.travel-no-permits {
+  margin: 0;
+  color: var(--muted, #6c8192);
+}
+
+.travel-info > .tourist-link-button {
+  justify-self: start;
+}
+
+/* ---------- Permit cards ---------- */
+
+.permit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.permit-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.permit-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.permit-card-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.permit-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #eef6fc;
+  font-size: 22px;
+}
+
+.permit-card--restricted .permit-card-icon {
+  background: #fdecec;
+}
+
+.permit-card--heritage .permit-card-icon {
+  background: #fbf0e4;
+}
+
+.permit-card-kind {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, #6c8192);
+}
+
+.permit-card h3 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--dark-blue, #063c68);
+}
+
+.permit-card p,
+.permit-card ul {
+  margin: 0;
+  font-size: 14px;
+}
+
+.permit-card-summary {
+  color: var(--text, #183d5a);
+}
+
+.permit-fees {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 10px;
+  background: var(--border, #e4ebf0);
+}
+
+.permit-fees div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--light-bg, #f5f8fa);
+  font-size: 14px;
+}
+
+.permit-fees dt {
+  color: var(--muted, #6c8192);
+}
+
+.permit-fees dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+  color: var(--dark-blue, #063c68);
+}
+
+.permit-card-note {
+  color: #7a5c14;
+}
+
+.permit-card-rules {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+  color: var(--text, #183d5a);
+}
+
+.permit-card-where {
+  color: var(--muted, #6c8192);
+}
+
+.permit-card-where strong {
+  color: var(--text, #183d5a);
+}
+
+.permit-card-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.permit-card-places button {
+  padding: 5px 10px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 999px;
+  background: var(--light-bg, #f5f8fa);
+  color: var(--dark-blue, #063c68);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.permit-card-places button:hover {
+  border-color: var(--blue, #0877c7);
+}
+
+.permit-card-sources {
+  font-size: 13px;
+}
+
+.permit-card-sources summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--blue, #0877c7);
+}
+
+.permit-card-sources ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.permit-card-sources a {
+  color: var(--text, #183d5a);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Permits page ---------- */
+
+.permits-page {
+  display: grid;
+  gap: 22px;
+  padding-bottom: 40px;
+}
+
+.permits-hero {
+  display: grid;
+  gap: 8px;
+  padding: 30px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #063c68 0%, #0b6a5a 100%);
+  color: #fff;
+}
+
+.permits-hero .explore-eyebrow {
+  color: #bfe9dd;
+}
+
+.permits-hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.5vw, 40px);
+}
+
+.permits-hero p {
+  max-width: 640px;
+  margin: 0;
+  font-size: 17px;
+  color: #dcefff;
+}
+
+.permits-intro {
+  margin: 0 0 14px;
+  color: var(--text, #183d5a);
+}
+
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.season-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--border, #e4ebf0);
+}
+
+.season-card--spring {
+  background: linear-gradient(160deg, #fff 40%, #fdeef3 100%);
+}
+
+.season-card--monsoon {
+  background: linear-gradient(160deg, #fff 40%, #e8f0fb 100%);
+}
+
+.season-card--autumn {
+  background: linear-gradient(160deg, #fff 40%, #fdf1e3 100%);
+}
+
+.season-card--winter {
+  background: linear-gradient(160deg, #fff 40%, #eef3f7 100%);
+}
+
+.season-card-icon {
+  font-size: 28px;
+}
+
+.season-card h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--dark-blue, #063c68);
+}
+
+.season-card-months {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blue, #0877c7);
+}
+
+.season-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text, #183d5a);
+}
+
+/* ---------- Trip plan box ---------- */
+
+.plan-permits {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.plan-permits h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--dark-blue, #063c68);
+}
+
+.plan-permits ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-permits li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.plan-permits li div {
+  display: grid;
+  gap: 2px;
+}
+
+.plan-permits small {
+  color: var(--muted, #6c8192);
+}
+
+.plan-permits p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted, #6c8192);
+}
+
+.plan-permits .tourist-link-button {
+  justify-self: start;
+}
+
+@media (max-width: 620px) {
+  .month-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .permits-hero {
+    padding: 22px;
+  }
+}

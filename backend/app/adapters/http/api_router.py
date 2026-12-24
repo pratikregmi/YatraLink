@@ -13,6 +13,7 @@ from app.features.providers import router as providers_endpoint
 from app.features.rentals.router import admin_router as rentals_admin_router, router as rentals_router
 from app.features.rides.router import router as rides_router
 from app.features.stays.router import router as stays_router
+from app.features.travel_info.router import router as travel_info_router
 from app.features.trips.router import router as trips_router
 
 router = APIRouter()
@@ -28,6 +29,7 @@ router.include_router(rides_router, prefix='/rides', tags=['rides'])
 router.include_router(cultures_router, prefix='/cultures', tags=['cultures'])
 router.include_router(stays_router, prefix='/stays', tags=['stays'])
 router.include_router(trips_router, prefix='/plans', tags=['plans'])
+router.include_router(travel_info_router, prefix='/travel-info', tags=['travel-info'])
 router.include_router(rentals_router, prefix='/rentals', tags=['rentals'])
 router.include_router(rentals_admin_router, prefix='/admin/rentals', tags=['admin'])
 router.include_router(engagement_admin_router, prefix='/admin/stories', tags=['admin'])

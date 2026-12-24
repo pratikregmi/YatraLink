@@ -1,0 +1,262 @@
+.story-engagement {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border, #e4ebf0);
+}
+
+.story-engagement h2 {
+  margin: 26px 0 14px;
+  color: #063c68;
+  font-size: 22px;
+}
+
+.story-like-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.story-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid #d6e3ec;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b3a60;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.story-like span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.story-like:hover:not(:disabled) {
+  border-color: #e05a6f;
+}
+
+.story-like:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.story-like.is-liked {
+  border-color: #f3c3cb;
+  background: #fff1f3;
+  color: #c43a52;
+}
+
+.story-like:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.story-like:focus-visible,
+.story-comment-actions button:focus-visible {
+  outline: 3px solid rgba(8, 119, 199, 0.35);
+  outline-offset: 2px;
+}
+
+.story-like-count {
+  color: var(--muted, #6c8192);
+  font-size: 14px;
+}
+
+.story-composer textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border: 1px solid #d6e3ec;
+  border-radius: 14px;
+  background: #fff;
+  color: #10283d;
+  color-scheme: light;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.story-composer textarea:focus {
+  border-color: #0877c7;
+  outline: 3px solid rgba(8, 119, 199, 0.18);
+}
+
+.story-composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.story-composer-count {
+  margin-right: auto;
+  color: var(--muted, #6c8192);
+  font-size: 12px;
+}
+
+.story-composer-count.is-near {
+  color: #b5560b;
+}
+
+.story-composer-submit {
+  padding: 9px 18px;
+}
+
+.story-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px dashed #cfdde8;
+  border-radius: 14px;
+  background: #f7fafc;
+}
+
+.story-signin p {
+  margin: 0;
+  color: #183d5a;
+}
+
+.story-comments-empty {
+  margin: 18px 0 0;
+  color: var(--muted, #6c8192);
+}
+
+.story-comments,
+.story-replies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-comments {
+  margin-top: 22px;
+}
+
+.story-comment + .story-comment {
+  margin-top: 18px;
+}
+
+.story-comment-main {
+  display: flex;
+  gap: 12px;
+}
+
+.story-comment-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e8f3fb;
+  color: #0877c7;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.story-comment-avatar.is-removed {
+  background: #eef2f5;
+  color: #9aabb8;
+}
+
+.story-comment-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.story-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.story-comment-meta strong {
+  color: #0b3a60;
+}
+
+.story-comment-meta time {
+  color: var(--muted, #6c8192);
+  font-size: 13px;
+}
+
+.story-comment-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e4f5ee;
+  color: #0f7a55;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.story-comment-body {
+  margin: 4px 0 0;
+  color: #183d5a;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.story-comment-removed {
+  margin: 8px 0 0;
+  color: var(--muted, #6c8192);
+  font-style: italic;
+}
+
+.story-comment-actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.story-comment-actions button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #0877c7;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.story-comment-actions button:hover {
+  text-decoration: underline;
+}
+
+.story-replies {
+  margin: 14px 0 0 50px;
+  padding-left: 16px;
+  border-left: 2px solid #e4ebf0;
+}
+
+.story-reply-box {
+  margin: 12px 0 0 50px;
+}
+
+@media (max-width: 560px) {
+  .story-replies,
+  .story-reply-box {
+    margin-left: 18px;
+  }
+
+  .story-replies {
+    padding-left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-like {
+    transition: none;
+  }
+}

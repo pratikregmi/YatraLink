@@ -6,6 +6,7 @@ import { getBlogPost, listBlogPosts, type BlogPostDetail, type BlogPostSummary }
 import { BlogBody } from './BlogBody'
 import { summaryRepeatsBody } from './body'
 import { RideDialog } from '../rides/RideDialog'
+import { StoryEngagement } from '../engagement/StoryEngagement'
 import { BlogCard, KindBadge } from './BlogCard'
 import { bundledPhotos, coverFor, initials, storyDate } from './media'
 import { ShareStoryButton } from './BlogsPage'
@@ -133,6 +134,8 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
                   General guidance only. Check current conditions, permits and entry fees before you travel.
                 </p>
               )}
+
+              <StoryEngagement slug={post.slug} storyAuthorId={post.author?.id ?? null} onRequireLogin={onRequireLogin} />
             </div>
 
             <aside className="blog-aside">

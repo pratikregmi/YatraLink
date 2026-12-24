@@ -586,3 +586,52 @@ class VehicleReservation(Base):
     @property
     def days(self) -> int:
         return (self.last_day - self.first_day).days + 1
+
+
+class StoryLike(Base):
+    """One reader's like on a published story. A reader can like a story once."""
+
+    __tablename__ = 'story_likes'
+    __table_args__ = (UniqueConstraint('post_id', 'user_id', name='uq_story_likes_post_user'),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey('blog_posts.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+class StoryComment(Base):
+    """A reader's comment on a story, or a reply to one (one level deep).
+
+    Removed comments keep their row so replies under them stay in place; the text is
+    cleared and the UI shows that it was removed.
+    """
+
+    __tablename__ = 'story_comments'
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey('blog_posts.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    parent_id = Column(Integer, ForeignKey('story_comments.id', ondelete='CASCADE'), nullable=True, index=True)
+    body = Column(Text, nullable=False, default='')
+    removed_at = Column(DateTime(timezone=True), nullable=True)
+    removed_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
+    )
+
+    author = relationship('User', foreign_keys=[user_id])
+    post = relationship('BlogPost')
+
+    @property
+    def is_removed(self) -> bool:
+        return self.removed_at is not None

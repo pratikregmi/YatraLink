@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { getApiErrorMessage } from '../../lib/api'
+import { formatSavedAt, getSavedPlan, isNetworkError, isOffline, removeSavedPlan, savePlanOffline } from '../../lib/offline'
+import '../../components/offline/offline.css'
+import { listCommunities } from '../cultures/api'
+import { getStayGuide } from '../stays/api'
+import { getDestinationTravelInfo } from '../travel/api'
 import { useAuth } from '../../lib/auth'
-import { listMyBookings, type Booking } from '../explore/api'
+import { getDestination, listMyBookings, type Booking } from '../explore/api'
 import { BOOKING_STATUS_LABELS } from '../explore/labels'
 import { TouristShell } from '../explore/TouristShell'
 import { listReservations, RENTAL_STATUS_LABELS, type Reservation } from '../rentals/api'
@@ -33,6 +38,22 @@ type PlanPageProps = {
 }
 
 type DayBooking = { key: string; icon: string; label: string; status: string }
+
+type SavedPlanCopy = { plan: Plan; bookings: Booking[]; reservations: Reservation[] }
+
+// Destinations whose pages were already fetched once this session, so the service worker keeps them.
+const warmed = new Set<string>()
+
+/** Fetch a destination's public pages once, so they open offline later on the trip. */
+function warmDestination(slug: string) {
+  if (warmed.has(slug) || isOffline()) return
+  warmed.add(slug)
+  const ignore = () => undefined
+  void getDestination(slug).catch(ignore)
+  void getDestinationTravelInfo(slug).catch(ignore)
+  void getStayGuide({ destination: slug }).catch(ignore)
+  void listCommunities(slug).catch(ignore)
+}
 
 const ACTIVE = new Set(['requested', 'accepted'])
 
@@ -215,15 +236,19 @@ function AddNote({ plan, day, busy, onChange }: { plan: Plan; day: number | null
 
 export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
   const { user } = useAuth()
-  const [plan, setPlan] = useState<Plan | null>(null)
+  // Signed out because the session could not be renewed offline: the saved copy still opens.
+  const [initialCopy] = useState(() => (!user && isOffline() ? getSavedPlan<SavedPlanCopy>(planId) : null))
+  const [plan, setPlan] = useState<Plan | null>(initialCopy?.data.plan ?? null)
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [bookings, setBookings] = useState<Booking[]>([])
-  const [reservations, setReservations] = useState<Reservation[]>([])
-  const [title, setTitle] = useState('')
-  const [notes, setNotes] = useState('')
+  const [bookings, setBookings] = useState<Booking[]>(initialCopy?.data.bookings ?? [])
+  const [reservations, setReservations] = useState<Reservation[]>(initialCopy?.data.reservations ?? [])
+  const [title, setTitle] = useState(initialCopy?.data.plan.title ?? '')
+  const [notes, setNotes] = useState(initialCopy?.data.plan.notes ?? '')
   const [renaming, setRenaming] = useState(false)
+  // Set when showing the copy saved on this device because the network is unavailable.
+  const [offlineCopy, setOfflineCopy] = useState<string | null>(initialCopy?.savedAt ?? null)
 
   const show = useCallback((next: Plan) => {
     setPlan(next)
@@ -231,20 +256,56 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
     setNotes(next.notes)
   }, [])
 
+  const openSavedCopy = useCallback(
+    (userId: number) => {
+      const saved = getSavedPlan<SavedPlanCopy>(planId, userId)
+      if (!saved) return false
+      show(saved.data.plan)
+      setBookings(saved.data.bookings)
+      setReservations(saved.data.reservations)
+      setOfflineCopy(saved.savedAt)
+      return true
+    },
+    [planId, show],
+  )
+
   useEffect(() => {
     if (!user) return
     getPlan(planId)
-      .then(show)
+      .then((next) => {
+        show(next)
+        setOfflineCopy(null)
+      })
       .catch((loadError) => {
-        if ((loadError as { response?: { status?: number } }).response?.status === 404) setMissing(true)
-        else setError(getApiErrorMessage(loadError, 'Could not load this plan.'))
+        if ((loadError as { response?: { status?: number } }).response?.status === 404) {
+          removeSavedPlan(planId)
+          setMissing(true)
+        } else if (!(isNetworkError(loadError) && openSavedCopy(user.id))) {
+          setError(getApiErrorMessage(loadError, 'Could not load this plan.'))
+        }
       })
     if (user.role === 'TOURIST') {
       // Bookings only add context to the days; the plan works without them.
       listMyBookings().then(setBookings).catch(() => setBookings([]))
       listReservations().then(setReservations).catch(() => setReservations([]))
     }
-  }, [user, planId, show])
+  }, [user, planId, show, openSavedCopy])
+
+  // Keep a copy on this device, so the plan opens on the trail without a connection.
+  useEffect(() => {
+    if (!user || !plan || offlineCopy) return
+    savePlanOffline<SavedPlanCopy>(user.id, plan.id, { plan, bookings, reservations })
+  }, [user, plan, bookings, reservations, offlineCopy])
+
+  const destinationKey = (plan?.items ?? [])
+    .filter((item) => item.kind === 'destination' && item.available)
+    .map((item) => item.ref)
+    .join(',')
+
+  useEffect(() => {
+    if (!destinationKey || offlineCopy) return
+    destinationKey.split(',').forEach(warmDestination)
+  }, [destinationKey, offlineCopy])
 
   const change = (action: () => Promise<Plan>) => {
     setBusy(true)
@@ -261,7 +322,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
     </TouristShell>
   )
 
-  if (!user) {
+  if (!user && !offlineCopy) {
     return shell(
       <div className="guides-locked guides-locked--page">
         <span aria-hidden="true">🔒</span>
@@ -293,6 +354,9 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
     )
   }
 
+  const readOnly = offlineCopy !== null
+  const locked = busy || readOnly
+
   const groups = Array.from({ length: plan.day_count }, (_, index) => index + 1).map((day) => ({
     day,
     items: plan.items.filter((item) => item.day === day),
@@ -318,6 +382,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
     setBusy(true)
     try {
       await deletePlan(plan.id)
+      removeSavedPlan(plan.id)
       navigate('/trips')
     } catch (deleteError) {
       setError(getApiErrorMessage(deleteError, 'Could not delete this plan.'))
@@ -334,7 +399,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
           plan={plan}
           first={index === 0}
           last={index === items.length - 1}
-          busy={busy}
+          busy={locked}
           navigate={navigate}
           onChange={change}
         />
@@ -373,9 +438,11 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
           ) : (
             <h1 className="plan-title">
               {plan.title}
-              <button type="button" className="plan-rename" onClick={() => setRenaming(true)}>
-                ✎ Rename
-              </button>
+              {!readOnly && (
+                <button type="button" className="plan-rename" onClick={() => setRenaming(true)}>
+                  ✎ Rename
+                </button>
+              )}
             </h1>
           )}
           <span className="plan-header-meta">
@@ -392,7 +459,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
             <input
               type="date"
               value={plan.start_date ?? ''}
-              disabled={busy}
+              disabled={locked}
               onChange={(event) => change(() => updatePlan(plan.id, { start_date: event.target.value || null }))}
             />
           </label>
@@ -400,7 +467,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
             <span>Days</span>
             <select
               value={plan.day_count}
-              disabled={busy}
+              disabled={locked}
               onChange={(event) => change(() => updatePlan(plan.id, { day_count: Number(event.target.value) }))}
             >
               {Array.from({ length: 30 }, (_, index) => index + 1).map((value) => (
@@ -408,11 +475,20 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
               ))}
             </select>
           </label>
-          <button type="button" className="tourist-link-button tourist-link-button--danger" disabled={busy} onClick={() => void remove()}>
-            Delete plan
-          </button>
+          {!readOnly && (
+            <button type="button" className="tourist-link-button tourist-link-button--danger" disabled={busy} onClick={() => void remove()}>
+              Delete plan
+            </button>
+          )}
         </div>
       </header>
+
+      {offlineCopy && (
+        <p className="offline-copy-note" role="status">
+          <span aria-hidden="true">📴</span>
+          <strong>Saved copy from {formatSavedAt(offlineCopy)}.</strong> You can read it offline. Changes need a connection.
+        </p>
+      )}
 
       {error && <p className="explore-error" role="alert">{error}</p>}
 
@@ -438,7 +514,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
                   </ul>
                 )}
                 {items.length > 0 ? list(items) : booked.length === 0 && <p className="plan-day-empty">Nothing planned yet. Move an idea here, or add a note.</p>}
-                <AddNote plan={plan} day={day} busy={busy} onChange={change} />
+                {!readOnly && <AddNote plan={plan} day={day} busy={busy} onChange={change} />}
               </section>
             )
           })}
@@ -449,7 +525,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
             <h2 id="plan-ideas-title">Ideas <small>{ideas.length}</small></h2>
             <p>Things you saved but haven’t put on a day yet.</p>
             {ideas.length > 0 ? list(ideas) : <p className="plan-day-empty">Use “Add to trip” on any place, stay, guide, rental or culture page.</p>}
-            <AddNote plan={plan} day={null} busy={busy} onChange={change} />
+            {!readOnly && <AddNote plan={plan} day={null} busy={busy} onChange={change} />}
           </section>
 
           <PlanPermits destinations={places.map(([slug]) => slug)} navigate={navigate} />
@@ -488,12 +564,13 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
               value={notes}
               placeholder="Packing list, permits to get, people to call…"
               aria-labelledby="plan-notes-title"
+              readOnly={readOnly}
               onChange={(event) => setNotes(event.target.value)}
               onBlur={() => {
                 if (notes !== plan.notes) change(() => updatePlan(plan.id, { notes }))
               }}
             />
-            <small>Saved when you click away.</small>
+            {!readOnly && <small>Saved when you click away.</small>}
           </section>
         </aside>
       </div>

@@ -6,6 +6,7 @@ import { cancelBooking, listMyBookings, reviewBooking, type Booking } from './ap
 import { BOOKING_STATUS_LABELS, CATEGORY_LABELS, formatDay, formatLastDay, initials } from './labels'
 import { TripRentals } from '../rentals/TripRentals'
 import { PlansSection } from '../trips/PlansSection'
+import { getSavedSummaries, isOffline } from '../../lib/offline'
 import { TouristShell } from './TouristShell'
 
 type TripsPageProps = {
@@ -114,6 +115,11 @@ export function TripsPage({ navigate, onRequireLogin }: TripsPageProps) {
           </div>
           <button type="button" className="tourist-primary" onClick={onRequireLogin}>Log in</button>
         </div>
+        {isOffline() && getSavedSummaries() && (
+          <section className="trips-page">
+            <PlansSection navigate={navigate} />
+          </section>
+        )}
       </TouristShell>
     )
   }
@@ -183,7 +189,7 @@ export function TripsPage({ navigate, onRequireLogin }: TripsPageProps) {
           <button type="button" className="tourist-primary" onClick={() => navigate('/explore')}>Plan another trip</button>
         </div>
 
-        <PlansSection navigate={navigate} />
+        <PlansSection navigate={navigate} userId={user.id} />
 
         {error && <p className="explore-error" role="alert">{error}</p>}
         {!bookings && !error && <div className="explore-skeleton-grid">{[0, 1].map((key) => <span key={key} />)}</div>}

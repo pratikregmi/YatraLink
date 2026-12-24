@@ -104,6 +104,9 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
   }
 
   if (!error.response) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'You’re offline. This needs an internet connection, so try again when you’re back online.'
+    }
     return error.code === 'ECONNABORTED'
       ? 'The YatraOne server took too long to respond. Make sure the backend is running, then try again.'
       : 'Can’t reach the YatraOne server. Make sure the backend is running, then try again.'

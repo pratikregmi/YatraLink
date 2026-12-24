@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Logo } from '../../components/brand/Logo'
 import { SiteHeader, type HeaderSection } from '../../components/layout/SiteHeader'
+import { OfflineBanner } from '../../components/offline/OfflineBanner'
 import './explore.css'
 
 type TouristShellProps = {
@@ -19,6 +20,7 @@ export function TouristShell({ navigate, onRequireLogin, active = 'none', childr
 
   return (
     <div className="tourist-shell">
+      <OfflineBanner />
       <SiteHeader navigate={navigate} active={active} onGetStarted={onRequireLogin} placement="sticky" />
 
       <div className="tourist-content">{children}</div>

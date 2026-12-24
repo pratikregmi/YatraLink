@@ -25,6 +25,7 @@ import {
   type LoginPayload,
   type SignupPayload,
 } from './api/auth'
+import { clearOfflineData, isNetworkError, rememberedProfile, rememberProfile } from './offline'
 
 export type SignupResult =
   | { status: 'verification_sent'; profile: UserResponse }
@@ -65,9 +66,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchCurrentUser = useCallback(async (token: string) => {
     try {
       const profile = await getMe(token)
+      rememberProfile(profile)
       setUser(profile)
       return profile
-    } catch {
+    } catch (error) {
+      // No answer at all means offline or the server is unreachable, not a bad session:
+      // keep the token and the last known profile so saved trip plans stay open.
+      const known = isNetworkError(error) ? rememberedProfile<UserResponse>() : null
+      if (known) {
+        setUser(known)
+        return known
+      }
       clearStoredToken()
       setUser(null)
       return null
@@ -150,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logoutUser()
     } finally {
       clearStoredToken()
+      clearOfflineData()
       setUser(null)
     }
   }, [])

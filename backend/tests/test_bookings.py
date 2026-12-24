@@ -199,3 +199,29 @@ def test_only_traveler_accounts_can_request_bookings() -> None:
         assert error.value.status_code == 403
     finally:
         db.close()
+
+
+def test_booking_dates_are_sent_as_utc_so_browsers_show_the_right_day() -> None:
+    from tests.test_admin_and_guides import admin_headers, client, onboard, session
+
+    guide, _ = session('guide', 'Date Guide')
+    provider = onboard(guide)
+    approved = client.patch(f"/api/v1/admin/providers/{provider['id']}/review", json={'status': 'approved'}, headers=admin_headers())
+    assert approved.status_code == 200, approved.text
+    tourist, _ = session('tourist', 'Date Traveler')
+    first = (datetime.now(timezone.utc) + timedelta(days=40)).date()
+    created = client.post(
+        '/api/v1/bookings',
+        json={
+            'provider_id': provider['id'],
+            'start_date': f'{first}T00:00:00Z',
+            'end_date': f'{first + timedelta(days=2)}T00:00:00Z',
+        },
+        headers=tourist,
+    )
+    assert created.status_code == 201, created.text
+    listed = next(item for item in client.get('/api/v1/bookings', headers=tourist).json() if item['id'] == created.json()['id'])
+    for field in ('start_date', 'end_date', 'created_at'):
+        parsed = datetime.fromisoformat(listed[field].replace('Z', '+00:00'))
+        assert parsed.utcoffset() == timedelta(0), (field, listed[field])
+    assert datetime.fromisoformat(listed['start_date'].replace('Z', '+00:00')).date() == first

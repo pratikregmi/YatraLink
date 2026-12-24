@@ -1,7 +1,9 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.clock import to_utc_datetime
 
 from app.domain.models import BookingStatus
 
@@ -46,3 +48,10 @@ class BookingResponse(BaseModel):
     created_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    # SQLite hands back naive datetimes (stored as UTC). Sent without a zone, browsers read
+    # them as local time and show bookings a day early west of UTC, so always mark them UTC.
+    @field_validator('start_date', 'end_date', 'created_at')
+    @classmethod
+    def _as_utc(cls, value: datetime | None) -> datetime | None:
+        return to_utc_datetime(value)

@@ -231,6 +231,25 @@ class EmailNotifier:
             ),
         )
 
+    def message_received(self, conversation, *, sender, recipient, preview: str) -> None:
+        if recipient is None or not recipient.is_active:
+            return
+        short = preview if len(preview) <= 280 else preview[:277].rstrip() + '…'
+        self._send(
+            recipient=recipient.email,
+            content=notification_email(
+                full_name=recipient.full_name,
+                subject=f'New message from {sender.full_name} · YatraOne',
+                headline=f'{sender.full_name} sent you a message',
+                paragraphs=[
+                    f'“{short}”',
+                    'Reply on YatraOne so your conversation stays in one place. Never share passwords or pay outside an agreed booking.',
+                ],
+                button_label='Open your messages',
+                link=self._link(f'/messages/{conversation.id}'),
+            ),
+        )
+
     def email_verification(self, user, *, link: str, expires_hours: int) -> None:
         content = verification_email(full_name=user.full_name, role=user.role, link=link, expires_hours=expires_hours)
         try:

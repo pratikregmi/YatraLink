@@ -26,6 +26,7 @@ import { GuideProfilePage } from './features/explore/GuideProfilePage'
 import { PopularDestinations } from './features/explore/PopularDestinations'
 import { TripsPage } from './features/explore/TripsPage'
 import { PlanPage } from './features/trips/PlanPage'
+import { MessagesPage } from './features/messages/MessagesPage'
 import { PermitsPage } from './features/travel/PermitsPage'
 import { GuideDashboard } from './features/guide/GuideDashboard'
 import type { UserResponse } from './lib/api'
@@ -81,8 +82,8 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits']
-const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits', '/messages']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/', '/messages/']
 
 function isLandingPath(pathname: string) {
   return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
@@ -215,6 +216,7 @@ function App() {
   const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
   const cultureRoute = path.match(/^\/cultures\/([a-z0-9-]+)\/?$/)
   const planRoute = path.match(/^\/trips\/plans\/(\d+)\/?$/)
+  const messagesRoute = path.match(/^\/messages(?:\/(\d+))?\/?$/)
   const blogEditRoute = path.match(/^\/blogger\/posts\/(\d+)\/?$/)
 
   if (path === '/account') {
@@ -365,6 +367,12 @@ function App() {
         navigate={navigate}
         onRequireLogin={() => navigate('/storyteller/login')}
       />
+    )
+  }
+
+  if (messagesRoute) {
+    return loading ? null : (
+      <MessagesPage conversationId={messagesRoute[1] ? Number(messagesRoute[1]) : null} navigate={navigate} onRequireLogin={requireTravelerLogin} />
     )
   }
 

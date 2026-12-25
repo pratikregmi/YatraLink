@@ -10,6 +10,7 @@ import { AdminActivity } from './AdminActivity'
 import { AdminBlogs } from './AdminBlogs'
 import { AdminBookings } from './AdminBookings'
 import { AdminComments } from './AdminComments'
+import { AdminMessages } from './AdminMessages'
 import { AdminProviders } from './AdminProviders'
 import { AdminRentals } from './AdminRentals'
 import { AdminReviews } from './AdminReviews'
@@ -19,7 +20,7 @@ type AdminPageProps = {
   navigate: (path: string) => void
 }
 
-type Tab = 'guides' | 'users' | 'bookings' | 'rentals' | 'reviews' | 'stories' | 'comments' | 'activity'
+type Tab = 'guides' | 'users' | 'bookings' | 'rentals' | 'reviews' | 'stories' | 'comments' | 'messages' | 'activity'
 
 function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
   const { user, login, logout } = useAuth()
@@ -237,6 +238,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
             ['reviews', 'Reviews'],
             ['stories', `Stories${pendingStorytellers ? ` (${pendingStorytellers} waiting)` : ''}`],
             ['comments', 'Comments'],
+            ['messages', 'Reported messages'],
             ['activity', 'Activity'],
           ] as Array<[Tab, string]>
         ).map(([value, label]) => (
@@ -253,6 +255,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
       {tab === 'reviews' && <AdminReviews onChanged={refresh} />}
       {tab === 'stories' && <AdminBlogs navigate={navigate} onChanged={refresh} />}
       {tab === 'comments' && <AdminComments navigate={navigate} onChanged={refresh} />}
+      {tab === 'messages' && <AdminMessages onChanged={refresh} />}
       {tab === 'activity' && <AdminActivity />}
     </TouristShell>
   )

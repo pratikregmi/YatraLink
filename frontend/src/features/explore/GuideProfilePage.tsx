@@ -17,6 +17,7 @@ import { RatingSummary, TrustBadge } from './GuideCard'
 import { CATEGORY_LABELS, formatDay, formatLastDay, formatRate, initials } from './labels'
 import { TouristShell } from './TouristShell'
 import { AddToTrip } from '../trips/AddToTrip'
+import { MessageButton } from '../messages/MessageButton'
 
 type GuideProfilePageProps = {
   guideId: number
@@ -300,6 +301,12 @@ export function GuideProfilePage({ guideId, navigate, onRequireLogin }: GuidePro
                 <h2>Request a booking</h2>
                 <BookingForm guide={guide} onBooked={setBooked} />
               </>
+            )}
+            {isTourist && !isOwnProfile && (
+              <div className="profile-message">
+                <p>Have a question before you book?</p>
+                <MessageButton providerId={guide.id} name={guide.full_name} />
+              </div>
             )}
           </aside>
         </section>

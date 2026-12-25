@@ -25,11 +25,13 @@ function linksFor(role: string): MenuLink[] {
   if (role === 'LOCAL_GUIDE' || role === 'PROVIDER') {
     return [
       { label: 'Guide dashboard', path: '/guide' },
+      { label: 'Messages', path: '/messages' },
       { label: 'Account settings', path: '/account' },
     ]
   }
   return [
     { label: 'My trips', path: '/trips' },
+    { label: 'Messages', path: '/messages' },
     { label: 'My account', path: '/account' },
   ]
 }

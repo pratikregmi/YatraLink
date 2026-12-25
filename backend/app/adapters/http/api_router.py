@@ -9,6 +9,7 @@ from app.features.bookings import router as bookings_endpoint
 from app.features.cultures.router import router as cultures_router
 from app.features.engagement.router import admin_router as engagement_admin_router, router as engagement_router
 from app.features.explore.router import router as explore_router
+from app.features.messages.router import admin_router as messages_admin_router, router as messages_router
 from app.features.providers import router as providers_endpoint
 from app.features.rentals.router import admin_router as rentals_admin_router, router as rentals_router
 from app.features.rides.router import router as rides_router
@@ -33,3 +34,5 @@ router.include_router(travel_info_router, prefix='/travel-info', tags=['travel-i
 router.include_router(rentals_router, prefix='/rentals', tags=['rentals'])
 router.include_router(rentals_admin_router, prefix='/admin/rentals', tags=['admin'])
 router.include_router(engagement_admin_router, prefix='/admin/stories', tags=['admin'])
+router.include_router(messages_router, prefix='/messages', tags=['messages'])
+router.include_router(messages_admin_router, prefix='/admin/messages', tags=['admin'])

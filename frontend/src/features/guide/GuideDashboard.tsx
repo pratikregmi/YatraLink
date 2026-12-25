@@ -12,6 +12,7 @@ import { GuideProfileForm } from './GuideProfileForm'
 import { GuideRequests } from './GuideRequests'
 import { GuideVerifications } from './GuideVerifications'
 import { GuideVehicles } from '../rentals/GuideVehicles'
+import { useUnreadMessages } from '../messages/api'
 import './guide.css'
 
 type GuideDashboardProps = {
@@ -54,6 +55,7 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
   const [reviews, setReviews] = useState<GuideReview[]>([])
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('requests')
+  const unread = useUnreadMessages(user?.role)
 
   const load = useCallback(() => {
     getMyGuideProfile()
@@ -137,11 +139,16 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
                 <TrustBadge level={profile.trust_level} />
               </div>
             </div>
-            {profile.status === 'approved' && (
-              <button type="button" className="tourist-link-button dashboard-public-link" onClick={() => navigate(`/guides/${profile.id}`)}>
-                View public profile →
+            <div className="dashboard-header-links">
+              <button type="button" className="tourist-link-button" onClick={() => navigate('/messages')}>
+                💬 Messages{unread ? ` (${unread} new)` : ''}
               </button>
-            )}
+              {profile.status === 'approved' && (
+                <button type="button" className="tourist-link-button" onClick={() => navigate(`/guides/${profile.id}`)}>
+                  View public profile →
+                </button>
+              )}
+            </div>
           </section>
 
           {banner && (

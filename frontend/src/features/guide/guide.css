@@ -40,7 +40,11 @@
   color: var(--muted, #6c8192);
 }
 
-.dashboard-public-link {
+.dashboard-header-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
   margin-left: auto;
   align-self: flex-start;
 }
@@ -422,7 +426,10 @@
     align-items: flex-start;
   }
 
-  .dashboard-public-link {
+  .dashboard-header-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     margin-left: 0;
   }
 

@@ -697,3 +697,62 @@ class TripPlanItem(Base):
     )
 
     plan = relationship('TripPlan', back_populates='items')
+
+
+class Conversation(Base):
+    """A private message thread between one traveler and one provider (guide, driver, owner).
+
+    Travelers start it; there is one thread per traveler and provider. Each side's last read
+    time drives the unread counts.
+    """
+
+    __tablename__ = 'conversations'
+    __table_args__ = (UniqueConstraint('tourist_user_id', 'provider_id', name='uq_conversations_tourist_provider'),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    tourist_user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    provider_id = Column(Integer, ForeignKey('providers.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    last_message_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    tourist_last_read_at = Column(DateTime(timezone=True), nullable=True)
+    provider_last_read_at = Column(DateTime(timezone=True), nullable=True)
+
+    tourist = relationship('User')
+    provider = relationship('Provider')
+
+
+class ConversationMessage(Base):
+    """One message in a conversation. Reported messages are what administrators can see.
+
+    Removed messages keep their row (the text is cleared) so the thread stays in order.
+    """
+
+    __tablename__ = 'conversation_messages'
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey('conversations.id', ondelete='CASCADE'), nullable=False, index=True)
+    sender_user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    body = Column(Text, nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
+    )
+    reported_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    reported_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    removed_at = Column(DateTime(timezone=True), nullable=True)
+    removed_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+
+    conversation = relationship('Conversation')
+    sender = relationship('User', foreign_keys=[sender_user_id])
+
+    @property
+    def is_removed(self) -> bool:
+        return self.removed_at is not None

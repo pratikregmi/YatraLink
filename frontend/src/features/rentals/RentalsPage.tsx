@@ -9,6 +9,7 @@ import { TouristShell } from '../explore/TouristShell'
 import { formatRupees, KIND_ICON, KIND_LABEL, listVehicles, type Vehicle, type VehicleKind } from './api'
 import { ReserveDialog } from './ReserveDialog'
 import { AddToTrip } from '../trips/AddToTrip'
+import { MessageButton } from '../messages/MessageButton'
 import '../stays/stays.css'
 import './rentals.css'
 
@@ -58,6 +59,13 @@ export function VehicleCard({ vehicle, onReserve }: { vehicle: Vehicle; onReserv
         </span>
         <div className="vehicle-card-buttons">
           <AddToTrip kind="vehicle" refId={vehicle.id} name={vehicle.title} variant="small" />
+          <MessageButton
+            providerId={vehicle.owner.provider_id}
+            name={vehicle.owner.name}
+            about={vehicle.title}
+            placeholder="Ask about pick-up, licence, helmets or anything else before you reserve."
+            variant="small"
+          />
           <button type="button" className="stay-card-book" onClick={onReserve}>
             Reserve
           </button>

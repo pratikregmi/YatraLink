@@ -2,10 +2,12 @@ import { useState } from 'react'
 
 import { AccountMenu } from './AccountMenu'
 import { useAuth } from '../../lib/auth'
+import { canUseMessages, useUnreadMessages } from '../../features/messages/api'
+import '../../features/messages/messages.css'
 import { Logo } from '../brand/Logo'
 import './site-header.css'
 
-export type HeaderSection = 'home' | 'explore' | 'stays' | 'rentals' | 'food' | 'cultures' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'none'
+export type HeaderSection = 'home' | 'explore' | 'stays' | 'rentals' | 'food' | 'cultures' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'messages' | 'none'
 
 type SiteHeaderProps = {
   navigate: (path: string) => void
@@ -16,12 +18,13 @@ type SiteHeaderProps = {
   placement?: 'overlay' | 'sticky'
 }
 
-type NavItem = { label: string; section?: HeaderSection; path?: string; anchor?: string }
+type NavItem = { label: string; section?: HeaderSection; path?: string; anchor?: string; badge?: number }
 
 export function SiteHeader({ navigate, active = 'none', onGetStarted, placement = 'sticky' }: SiteHeaderProps) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const role = user?.role
+  const unread = useUnreadMessages(role)
 
   const items: NavItem[] = [
     { label: 'Home', section: 'home', path: '/' },
@@ -40,6 +43,7 @@ export function SiteHeader({ navigate, active = 'none', onGetStarted, placement 
           : role === 'BLOGGER'
             ? [{ label: 'My stories', section: 'blogger' as const, path: '/blogger' }]
             : [{ label: 'Destinations', anchor: 'destinations' }]),
+    ...(canUseMessages(role) ? [{ label: 'Messages', section: 'messages' as const, path: '/messages', badge: unread }] : []),
     { label: 'About', anchor: 'about' },
   ]
 
@@ -77,6 +81,11 @@ export function SiteHeader({ navigate, active = 'none', onGetStarted, placement 
             }}
           >
             {item.label}
+            {item.badge ? (
+              <span className="nav-badge" aria-label={`${item.badge} unread`}>
+                {item.badge > 99 ? '99+' : item.badge}
+              </span>
+            ) : null}
           </a>
         ))}
       </nav>

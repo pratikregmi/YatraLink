@@ -640,7 +640,8 @@ class StoryComment(Base):
 
 
 class TripPlan(Base):
-    """A traveler's own day-by-day plan. Private: only its owner can see or change it."""
+    """A traveler's own day-by-day plan. Only its owner can change it. It stays private unless the
+    owner turns on a share link: then anyone holding `share_token` can read it."""
 
     __tablename__ = 'trip_plans'
 
@@ -650,6 +651,8 @@ class TripPlan(Base):
     start_date = Column(Date, nullable=True)
     day_count = Column(Integer, nullable=False, default=3)
     notes = Column(Text, nullable=False, default='')
+    # Random and unguessable; None while sharing is off.
+    share_token = Column(String(64), nullable=True, unique=True, index=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -664,6 +667,7 @@ class TripPlan(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    owner = relationship('User')
     items = relationship(
         'TripPlanItem',
         back_populates='plan',

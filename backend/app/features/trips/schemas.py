@@ -64,6 +64,29 @@ class PlanResponse(BaseModel):
     notes: str
     updated_at: datetime
     items: list[ItemResponse]
+    # Only the owner sees this. None while sharing is off.
+    share_token: str | None = None
+
+
+class SharedItemResponse(BaseModel):
+    day: int | None
+    kind: ItemKind
+    ref: str
+    note: str
+    available: bool
+    target: TargetResponse | None
+
+
+class SharedPlanResponse(BaseModel):
+    """What a share link shows: the plan itself. Never bookings, messages, ids or account details."""
+
+    title: str
+    start_date: date | None
+    day_count: int
+    notes: str
+    owner_first_name: str
+    updated_at: datetime
+    items: list[SharedItemResponse]
 
 
 class PlanSummaryResponse(BaseModel):

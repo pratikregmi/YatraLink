@@ -29,6 +29,7 @@ import {
   type PlanItem,
 } from './api'
 import { PlanPermits } from '../travel/PlanPermits'
+import { SharePlan } from './SharePlan'
 import './trips.css'
 
 type PlanPageProps = {
@@ -247,6 +248,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
   const [title, setTitle] = useState(initialCopy?.data.plan.title ?? '')
   const [notes, setNotes] = useState(initialCopy?.data.plan.notes ?? '')
   const [renaming, setRenaming] = useState(false)
+  const [sharing, setSharing] = useState(false)
   // Set when showing the copy saved on this device because the network is unavailable.
   const [offlineCopy, setOfflineCopy] = useState<string | null>(initialCopy?.savedAt ?? null)
 
@@ -475,6 +477,15 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className={`plan-share-toggle${plan.share_token ? ' is-on' : ''}`}
+            aria-expanded={sharing}
+            aria-controls="plan-share-panel"
+            onClick={() => setSharing((open) => !open)}
+          >
+            🔗 {plan.share_token ? 'Shared' : 'Share'}
+          </button>
           {!readOnly && (
             <button type="button" className="tourist-link-button tourist-link-button--danger" disabled={busy} onClick={() => void remove()}>
               Delete plan
@@ -482,6 +493,12 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
           )}
         </div>
       </header>
+
+      {sharing && (
+        <div id="plan-share-panel">
+          <SharePlan plan={plan} disabled={readOnly} onChange={show} onClose={() => setSharing(false)} />
+        </div>
+      )}
 
       {offlineCopy && (
         <p className="offline-copy-note" role="status">

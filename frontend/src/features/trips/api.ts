@@ -21,6 +21,20 @@ export type Plan = {
   notes: string
   updated_at: string
   items: PlanItem[]
+  /** Only on your own plans. Null while sharing is off. */
+  share_token: string | null
+}
+
+export type SharedPlanItem = Omit<PlanItem, 'id'>
+
+export type SharedPlan = {
+  title: string
+  start_date: string | null
+  day_count: number
+  notes: string
+  owner_first_name: string
+  updated_at: string
+  items: SharedPlanItem[]
 }
 
 export type PlanSummary = {
@@ -54,7 +68,7 @@ export const KIND_LABEL: Record<ItemKind, string> = {
 }
 
 /** Where an item's own page is on the site. */
-export function itemPath(item: PlanItem): string | null {
+export function itemPath(item: Pick<PlanItem, 'kind' | 'ref' | 'target'>): string | null {
   const target = item.target
   if (!target) return null
   switch (item.kind) {
@@ -75,7 +89,7 @@ export function itemPath(item: PlanItem): string | null {
   }
 }
 
-export function itemPhoto(item: PlanItem): Photo | undefined {
+export function itemPhoto(item: Pick<PlanItem, 'kind' | 'ref' | 'target'>): Photo | undefined {
   if (!item.target) return undefined
   if (item.kind === 'destination') return destinationPhoto(item.ref)
   return item.target.photo ? photoByKey(item.target.photo) : undefined
@@ -140,4 +154,30 @@ export async function movePlanItem(id: number, itemId: number, direction: 'up' |
 export async function removePlanItem(id: number, itemId: number) {
   const response = await apiClient.delete(`/plans/${id}/items/${itemId}`)
   return response.data as Plan
+}
+
+// ---------- share links ----------
+
+export function sharePath(token: string) {
+  return `/trips/shared/${token}`
+}
+
+export function shareUrl(token: string) {
+  return `${window.location.origin}${sharePath(token)}`
+}
+
+export async function sharePlan(id: number) {
+  return (await apiClient.put(`/plans/${id}/share`)).data as Plan
+}
+
+export async function newShareLink(id: number) {
+  return (await apiClient.post(`/plans/${id}/share/new`)).data as Plan
+}
+
+export async function stopSharingPlan(id: number) {
+  return (await apiClient.delete(`/plans/${id}/share`)).data as Plan
+}
+
+export async function getSharedPlan(token: string) {
+  return (await apiClient.get(`/plans/shared/${encodeURIComponent(token)}`)).data as SharedPlan
 }

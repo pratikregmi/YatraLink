@@ -1,8 +1,9 @@
-"""HTTP adapter for the trip planner (mounted at /plans). Every plan is private to its owner."""
+"""HTTP adapter for the trip planner (mounted at /plans). Plans are private to their owner; a plan
+with sharing turned on can also be read, never changed, through its share link."""
 
 from collections.abc import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.core.clock import to_utc_datetime
 from app.core.errors import ApplicationError
@@ -17,12 +18,25 @@ from app.features.trips.schemas import (
     PlanResponse,
     PlanSummaryResponse,
     PlanUpdateRequest,
+    SharedItemResponse,
+    SharedPlanResponse,
     TargetResponse,
 )
 from app.features.trips.service import PlanView, TripPlanService
 from app.features.trips.wiring import get_trip_plan_service
 
 router = APIRouter()
+
+
+def _target(entry) -> TargetResponse | None:
+    if entry.target is None:
+        return None
+    return TargetResponse(
+        title=entry.target.title,
+        subtitle=entry.target.subtitle,
+        destination_slug=entry.target.destination_slug,
+        photo=entry.target.photo,
+    )
 
 
 def _present(view: PlanView) -> PlanResponse:
@@ -34,6 +48,7 @@ def _present(view: PlanView) -> PlanResponse:
         day_count=plan.day_count,
         notes=plan.notes or '',
         updated_at=to_utc_datetime(plan.updated_at),
+        share_token=plan.share_token,
         items=[
             ItemResponse(
                 id=entry.item.id,
@@ -42,16 +57,7 @@ def _present(view: PlanView) -> PlanResponse:
                 ref=entry.item.ref,
                 note=entry.item.note or '',
                 available=entry.available,
-                target=(
-                    TargetResponse(
-                        title=entry.target.title,
-                        subtitle=entry.target.subtitle,
-                        destination_slug=entry.target.destination_slug,
-                        photo=entry.target.photo,
-                    )
-                    if entry.target is not None
-                    else None
-                ),
+                target=_target(entry),
             )
             for entry in view.items
         ],
@@ -82,6 +88,38 @@ def list_plans(
         )
         for summary in service.list_plans(current_user)
     ]
+
+
+@router.get('/shared/{token}', response_model=SharedPlanResponse)
+def shared_plan(token: str, response: Response, service: TripPlanService = Depends(get_trip_plan_service)) -> SharedPlanResponse:
+    """Public: no account needed. Not cached, so turning a link off takes effect at once."""
+    response.headers['Cache-Control'] = 'no-store'
+    response.headers['X-Robots-Tag'] = 'noindex'
+    try:
+        view = service.shared(token)
+    except ApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail, headers={'Cache-Control': 'no-store'}) from error
+    plan = view.plan
+    owner = plan.owner.full_name.split()[0] if plan.owner and plan.owner.full_name.split() else 'A traveler'
+    return SharedPlanResponse(
+        title=plan.title,
+        start_date=plan.start_date,
+        day_count=plan.day_count,
+        notes=plan.notes or '',
+        owner_first_name=owner,
+        updated_at=to_utc_datetime(plan.updated_at),
+        items=[
+            SharedItemResponse(
+                day=entry.item.day,
+                kind=entry.item.kind,
+                ref=entry.item.ref,
+                note=entry.item.note or '',
+                available=entry.available,
+                target=_target(entry),
+            )
+            for entry in view.items
+        ],
+    )
 
 
 @router.post('', response_model=PlanResponse, status_code=status.HTTP_201_CREATED)
@@ -126,6 +164,33 @@ def delete_plan(
         service.delete_plan(plan_id, current_user)
     except ApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.put('/{plan_id}/share', response_model=PlanResponse)
+def share_plan(
+    plan_id: int,
+    current_user: User = Depends(get_current_user),
+    service: TripPlanService = Depends(get_trip_plan_service),
+) -> PlanResponse:
+    return _run(lambda: service.share(plan_id, current_user))
+
+
+@router.post('/{plan_id}/share/new', response_model=PlanResponse)
+def new_share_link(
+    plan_id: int,
+    current_user: User = Depends(get_current_user),
+    service: TripPlanService = Depends(get_trip_plan_service),
+) -> PlanResponse:
+    return _run(lambda: service.share(plan_id, current_user, new_link=True))
+
+
+@router.delete('/{plan_id}/share', response_model=PlanResponse)
+def stop_sharing(
+    plan_id: int,
+    current_user: User = Depends(get_current_user),
+    service: TripPlanService = Depends(get_trip_plan_service),
+) -> PlanResponse:
+    return _run(lambda: service.stop_sharing(plan_id, current_user))
 
 
 @router.post('/{plan_id}/items', response_model=PlanResponse, status_code=status.HTTP_201_CREATED)

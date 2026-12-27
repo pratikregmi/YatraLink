@@ -25,6 +25,8 @@ class Plans(Protocol):
 
     def count_for_user(self, user_id: int) -> int: ...
 
+    def get_by_share_token(self, token: str) -> TripPlan | None: ...
+
 
 class PlanTargets(Protocol):
     """Looks a listing up by kind and slug or id. None when it is missing or not public."""

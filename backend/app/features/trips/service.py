@@ -1,5 +1,8 @@
-"""Trip planner: a traveler's private day-by-day plans. Framework-free: storage comes in through ports."""
+"""Trip planner: a traveler's private day-by-day plans, with optional read-only share links.
+Framework-free: storage comes in through ports."""
 
+import re
+import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -17,6 +20,9 @@ MAX_DAYS = 30
 MAX_TITLE = 120
 MAX_NOTE = 500
 MAX_PLAN_NOTES = 2000
+# token_urlsafe(24) gives 32 characters from 192 random bits.
+SHARE_TOKEN_BYTES = 24
+SHARE_TOKEN_PATTERN = re.compile(r'^[A-Za-z0-9_-]{20,64}$')
 
 
 @dataclass
@@ -248,6 +254,31 @@ class TripPlanService:
             self._touch(plan)
             self.uow.commit()
         return self.plan(plan.id, user)
+
+    # ---------- share links ----------
+
+    def share(self, plan_id: int, user: User, *, new_link: bool = False) -> PlanView:
+        """Turn the read-only link on. Keeps the current link unless a new one is asked for,
+        which stops the old link working."""
+        plan = self._own(plan_id, user)
+        if plan.share_token is None or new_link:
+            plan.share_token = secrets.token_urlsafe(SHARE_TOKEN_BYTES)
+            self.uow.commit()
+        return self.plan(plan.id, user)
+
+    def stop_sharing(self, plan_id: int, user: User) -> PlanView:
+        plan = self._own(plan_id, user)
+        if plan.share_token is not None:
+            plan.share_token = None
+            self.uow.commit()
+        return self.plan(plan.id, user)
+
+    def shared(self, token: str) -> PlanView:
+        """A plan seen through its share link. A link that was turned off reads like one that never existed."""
+        plan = self.plans.get_by_share_token(token) if SHARE_TOKEN_PATTERN.match(token or '') else None
+        if plan is None:
+            raise ApplicationError('This shared plan isn’t available. The link may have been turned off.', 404)
+        return self._view(plan)
 
     def remove_item(self, plan_id: int, item_id: int, user: User) -> PlanView:
         plan = self._own(plan_id, user)

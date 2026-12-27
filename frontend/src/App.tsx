@@ -26,6 +26,7 @@ import { GuideProfilePage } from './features/explore/GuideProfilePage'
 import { PopularDestinations } from './features/explore/PopularDestinations'
 import { TripsPage } from './features/explore/TripsPage'
 import { PlanPage } from './features/trips/PlanPage'
+import { SharedPlanPage } from './features/trips/SharedPlanPage'
 import { MessagesPage } from './features/messages/MessagesPage'
 import { PermitsPage } from './features/travel/PermitsPage'
 import { GuideDashboard } from './features/guide/GuideDashboard'
@@ -216,6 +217,7 @@ function App() {
   const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
   const cultureRoute = path.match(/^\/cultures\/([a-z0-9-]+)\/?$/)
   const planRoute = path.match(/^\/trips\/plans\/(\d+)\/?$/)
+  const sharedPlanRoute = path.match(/^\/trips\/shared\/([A-Za-z0-9_-]{20,64})\/?$/)
   const messagesRoute = path.match(/^\/messages(?:\/(\d+))?\/?$/)
   const blogEditRoute = path.match(/^\/blogger\/posts\/(\d+)\/?$/)
 
@@ -374,6 +376,10 @@ function App() {
     return loading ? null : (
       <MessagesPage conversationId={messagesRoute[1] ? Number(messagesRoute[1]) : null} navigate={navigate} onRequireLogin={requireTravelerLogin} />
     )
+  }
+
+  if (sharedPlanRoute) {
+    return loading ? null : <SharedPlanPage key={sharedPlanRoute[1]} token={sharedPlanRoute[1]} navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (planRoute) {

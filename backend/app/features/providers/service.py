@@ -209,6 +209,35 @@ class ProviderService:
         self.uow.refresh(record)
         return record
 
+    def set_availability_range(
+        self,
+        *,
+        current_user: User,
+        first: date,
+        last: date,
+        is_blocked: bool,
+        note: str | None = None,
+    ) -> list[ProviderAvailability]:
+        """Block or open every day from `first` to `last`, in one go (a two-week trek, a festival)."""
+        provider = self.get_by_user_id(current_user.id)
+        if provider is None:
+            raise ApplicationError('Provider profile not found', 404)
+        self._check_range(first, last, MAX_SEARCH_DAYS)
+        text = note.strip() if note else None
+        existing = {record.day: record for record in self.availability.list_for_provider(provider.id, first, last)}
+        day = first
+        while day <= last:
+            record = existing.get(day)
+            if record is None:
+                if is_blocked:
+                    existing[day] = self.availability.add(ProviderAvailability(provider_id=provider.id, day=day, is_blocked=True, note=text))
+            else:
+                record.is_blocked = is_blocked
+                record.note = text if is_blocked else None
+            day += timedelta(days=1)
+        self.uow.commit()
+        return self.availability.list_for_provider(provider.id, first, last)
+
     def review(self, *, actor: User, provider_id: int, review_status: ProviderStatus) -> Provider:
         provider = self.providers.get_by_id(provider_id)
         if provider is None:

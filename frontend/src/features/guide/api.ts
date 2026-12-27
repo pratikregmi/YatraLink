@@ -61,12 +61,18 @@ export async function submitVerification(verification_type: VerificationType, va
   return response.data as Verification
 }
 
-export async function listMyAvailability() {
-  const response = await apiClient.get('/providers/availability')
+export async function listMyAvailability(start?: string, end?: string) {
+  const response = await apiClient.get('/providers/availability', { params: start && end ? { start, end } : undefined })
   return response.data as AvailabilityDay[]
 }
 
 export async function setAvailability(day: string, is_blocked: boolean, note?: string) {
   const response = await apiClient.put('/providers/availability', { day, is_blocked, note: note?.trim() || null })
   return response.data as AvailabilityDay
+}
+
+/** Block or open every day from first to last (up to 60 days). */
+export async function setAvailabilityRange(first_day: string, last_day: string, is_blocked: boolean, note?: string) {
+  const response = await apiClient.put('/providers/availability/range', { first_day, last_day, is_blocked, note: note?.trim() || null })
+  return response.data as AvailabilityDay[]
 }

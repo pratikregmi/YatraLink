@@ -172,7 +172,7 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
                 ['vehicles', 'Vehicles for rent'],
                 ['profile', 'Edit profile'],
                 ['verification', 'Verification'],
-                ['availability', 'Availability'],
+                ['availability', 'Calendar'],
                 ['reviews', 'Reviews'],
               ] as Array<[Tab, string]>
             ).map(([value, label]) => (
@@ -186,7 +186,7 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
           {tab === 'vehicles' && <GuideVehicles approved={profile.status === 'approved'} />}
           {tab === 'profile' && <GuideProfileForm profile={profile} onSaved={setProfile} />}
           {tab === 'verification' && <GuideVerifications onChanged={load} />}
-          {tab === 'availability' && <GuideAvailability />}
+          {tab === 'availability' && <GuideAvailability bookings={bookings} onOpenRequests={() => setTab('requests')} />}
           {tab === 'reviews' && (
             <div className="dashboard-panel">
               {reviews.length === 0 ? (

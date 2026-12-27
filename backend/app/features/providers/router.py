@@ -23,7 +23,7 @@ from app.features.providers.schemas import (
     ProviderServiceAreasRequest,
     ProviderUpdateRequest,
 )
-from app.features.bookings.schemas import AvailabilityRequest, AvailabilityResponse
+from app.features.bookings.schemas import AvailabilityRangeRequest, AvailabilityRequest, AvailabilityResponse
 from app.features.verifications.schemas import VerificationResponse, VerificationSubmitRequest
 from app.features.reviews.schemas import ReviewCreateRequest, ReviewListResponse, ReviewResponse
 
@@ -245,6 +245,25 @@ def set_my_availability(
         return service.set_availability(
             current_user=current_user,
             day=payload.day,
+            is_blocked=payload.is_blocked,
+            note=payload.note,
+        )
+    except ApplicationError as error:
+        raise_application_error(error)
+    raise AssertionError('unreachable')
+
+
+@router.put('/availability/range', response_model=list[AvailabilityResponse])
+def set_my_availability_range(
+    payload: AvailabilityRangeRequest,
+    current_user: User = Depends(get_current_user),
+    service: ProviderService = Depends(get_provider_service),
+):
+    try:
+        return service.set_availability_range(
+            current_user=current_user,
+            first=payload.first_day,
+            last=payload.last_day,
             is_blocked=payload.is_blocked,
             note=payload.note,
         )

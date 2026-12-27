@@ -14,6 +14,13 @@ class AvailabilityRequest(BaseModel):
     note: str | None = Field(default=None, max_length=255)
 
 
+class AvailabilityRangeRequest(BaseModel):
+    first_day: date
+    last_day: date
+    is_blocked: bool
+    note: str | None = Field(default=None, max_length=255)
+
+
 class AvailabilityResponse(AvailabilityRequest):
     id: int
     provider_id: int

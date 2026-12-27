@@ -1,8 +1,9 @@
-"""Ports of the travel-info feature: permits, the guide rule and seasons."""
+"""Ports of the travel-info feature: permits, the guide rule, seasons and safety."""
 
 from typing import Protocol
 
 from app.features.travel_info.catalog import DestinationSeason, GuideRule, Permit, Season
+from app.features.travel_info.safety import LocalSafety, Phone, Section
 
 
 class TravelInfoCatalog(Protocol):
@@ -15,6 +16,18 @@ class TravelInfoCatalog(Protocol):
     def season_intro(self) -> str: ...
 
     def season_for(self, slug: str) -> DestinationSeason: ...
+
+    def checked(self) -> str: ...
+
+    def notice(self) -> str: ...
+
+
+class SafetyCatalog(Protocol):
+    def emergency_numbers(self) -> tuple[Phone, ...]: ...
+
+    def sections(self) -> tuple[Section, ...]: ...
+
+    def local_for(self, slug: str) -> LocalSafety: ...
 
     def checked(self) -> str: ...
 

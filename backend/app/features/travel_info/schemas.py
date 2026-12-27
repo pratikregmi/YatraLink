@@ -83,3 +83,54 @@ class DestinationTravelInfoResponse(BaseModel):
     permits: list[PermitResponse]
     guide_rule: GuideRuleResponse | None
     season: DestinationSeasonResponse
+
+
+# ---------- safety ----------
+
+
+class PhoneResponse(BaseModel):
+    label: str
+    number: str
+    tel: str
+    note: str
+
+
+class SafetySectionResponse(BaseModel):
+    slug: str
+    title: str
+    points: list[str]
+    warning_title: str
+    warnings: list[str]
+    sources: list[SourceResponse]
+
+
+class SafetyOverviewResponse(BaseModel):
+    checked: str
+    notice: str
+    emergency_numbers: list[PhoneResponse]
+    emergency_sources: list[SourceResponse]
+    tourist_police_office: PhoneResponse
+    rescue_office: PhoneResponse
+    sections: list[SafetySectionResponse]
+
+
+class PostResponse(BaseModel):
+    place: str
+    phone: PhoneResponse | None
+    temporary: bool
+
+
+class AidPostResponse(BaseModel):
+    name: str
+    altitude_m: int
+    note: str
+
+
+class LocalSafetyResponse(BaseModel):
+    destination: PlaceRef
+    tourist_police: list[PostResponse]
+    high_altitude: bool
+    high_altitude_note: str
+    aid_post: AidPostResponse | None
+    note: str
+    sources: list[SourceResponse]

@@ -29,6 +29,7 @@ import {
   type PlanItem,
 } from './api'
 import { PlanPermits } from '../travel/PlanPermits'
+import { PlanSafety } from '../travel/PlanSafety'
 import { SharePlan } from './SharePlan'
 import './trips.css'
 
@@ -546,6 +547,7 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
           </section>
 
           <PlanPermits destinations={places.map(([slug]) => slug)} navigate={navigate} />
+          <PlanSafety destinations={places.map(([slug]) => slug)} navigate={navigate} />
 
           <section className="plan-find" aria-labelledby="plan-find-title">
             <h2 id="plan-find-title">Find more to add</h2>

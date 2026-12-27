@@ -1,10 +1,11 @@
-"""Permits, entry fees and seasons. Framework-free: knowledge comes in through ports."""
+"""Permits, entry fees, seasons and safety. Framework-free: knowledge comes in through ports."""
 
 from dataclasses import dataclass
 
 from app.core.errors import ApplicationError
 from app.features.travel_info.catalog import DestinationSeason, GuideRule, Permit, Season
-from app.features.travel_info.ports import KnownDestinations, TravelInfoCatalog
+from app.features.travel_info.ports import KnownDestinations, SafetyCatalog, TravelInfoCatalog
+from app.features.travel_info.safety import LocalSafety, Phone, Section
 
 
 @dataclass
@@ -29,10 +30,19 @@ class DestinationTravelInfo:
     season: DestinationSeason
 
 
+@dataclass
+class SafetyOverview:
+    checked: str
+    notice: str
+    emergency_numbers: tuple[Phone, ...]
+    sections: tuple[Section, ...]
+
+
 class TravelInfoService:
-    def __init__(self, *, catalog: TravelInfoCatalog, destinations: KnownDestinations):
+    def __init__(self, *, catalog: TravelInfoCatalog, destinations: KnownDestinations, safety: SafetyCatalog):
         self.catalog = catalog
         self.destinations = destinations
+        self.safety_catalog = safety
 
     def _known(self, slug: str) -> str:
         if self.destinations.get(slug) is None:
@@ -66,3 +76,21 @@ class TravelInfoService:
             guide_exception=rule.exceptions.get(slug, '') if applies else '',
             season=self.catalog.season_for(slug),
         )
+
+    # ---------- safety ----------
+
+    def safety(self) -> SafetyOverview:
+        return SafetyOverview(
+            checked=self.safety_catalog.checked(),
+            notice=self.safety_catalog.notice(),
+            emergency_numbers=self.safety_catalog.emergency_numbers(),
+            sections=self.safety_catalog.sections(),
+        )
+
+    def local_safety(self, destinations: list[str]) -> list[LocalSafety]:
+        """Tourist Police posts and altitude notes for each place, in the order asked, without repeats."""
+        seen: list[str] = []
+        for slug in destinations:
+            if self._known(slug) not in seen:
+                seen.append(slug)
+        return [self.safety_catalog.local_for(slug) for slug in seen]

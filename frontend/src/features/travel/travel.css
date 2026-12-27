@@ -506,3 +506,304 @@
     padding: 22px;
   }
 }
+
+/* ---------- Safety ---------- */
+
+.safety-hero {
+  background: linear-gradient(135deg, #5a1f1a 0%, #a4372a 55%, #c2552a 100%);
+}
+
+.safety-hero .explore-eyebrow {
+  color: #ffd9c7;
+}
+
+.safety-hero p {
+  color: #ffe9df;
+}
+
+.safety-phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.safety-offices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.safety-phone {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid #f1d2c8;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text, #183d5a);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.safety-phone:hover {
+  border-color: #c2552a;
+  transform: translateY(-1px);
+}
+
+.safety-phone-label {
+  color: #7a4535;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.safety-phone strong {
+  color: #a4372a;
+  font-size: 26px;
+  letter-spacing: 0.5px;
+}
+
+.safety-offices .safety-phone strong {
+  font-size: 18px;
+}
+
+.safety-phone small {
+  color: var(--muted, #6c8192);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.safety-phones .safety-phone:first-child {
+  border-color: #c2552a;
+  background: #fff6f2;
+}
+
+.safety-section {
+  display: grid;
+  gap: 10px;
+}
+
+.safety-section .destination-section-title {
+  margin-bottom: 0;
+}
+
+.safety-section > .tourist-link-button {
+  justify-self: start;
+}
+
+.safety-section-body {
+  display: grid;
+  gap: 16px;
+}
+
+.safety-section-body--split {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.safety-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 18px 20px 18px 38px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text, #183d5a);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.safety-warning {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #f0b8a6;
+  border-radius: 16px;
+  background: #fff3ee;
+  color: #6e2a1c;
+}
+
+.safety-warning strong {
+  font-size: 16px;
+}
+
+.safety-warning ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.safety-warning p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.safety-post-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.safety-post-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.safety-post-place {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark-blue, #063c68);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.safety-post-card ul,
+.destination-safety-posts ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #3d5a70;
+  font-size: 14px;
+}
+
+.safety-post-card a,
+.destination-safety-posts a,
+.destination-safety-call a,
+.plan-safety-call a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.safety-post-card a strong,
+.destination-safety-posts a strong {
+  color: #a4372a;
+}
+
+/* On a destination page */
+
+.destination-safety {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.destination-safety .destination-section-title {
+  margin-bottom: 0;
+}
+
+.destination-safety > .tourist-link-button {
+  justify-self: start;
+}
+
+.destination-safety-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.destination-safety-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.destination-safety-grid > div > span {
+  color: var(--muted, #6c8192);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.destination-safety-call a {
+  color: #3d5a70;
+}
+
+.destination-safety-call strong,
+.plan-safety-call strong {
+  display: inline-block;
+  min-width: 48px;
+  color: #a4372a;
+  font-size: 17px;
+}
+
+.destination-safety-altitude {
+  border-color: #f0b8a6 !important;
+  background: #fff6f2 !important;
+  color: #6e2a1c;
+}
+
+.destination-safety-altitude p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* In a trip plan */
+
+.plan-safety {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #f1d2c8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.plan-safety h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--dark-blue, #063c68);
+}
+
+.plan-safety-call {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: #3d5a70;
+  font-size: 14px;
+}
+
+.plan-safety-altitude {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff3ee;
+  color: #6e2a1c !important;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.plan-safety > .tourist-link-button {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .safety-section-body--split {
+    grid-template-columns: 1fr;
+  }
+
+  .safety-phones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .safety-phones .safety-phone:first-child {
+    grid-column: 1 / -1;
+  }
+}

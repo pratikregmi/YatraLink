@@ -84,3 +84,46 @@ export async function listPermitsFor(destinations: string[]) {
   const response = await apiClient.get(`/travel-info/permits?${params.toString()}`)
   return response.data as Permit[]
 }
+
+// ---------- safety ----------
+
+export type Phone = { label: string; number: string; tel: string; note: string }
+
+export type SafetySection = {
+  slug: string
+  title: string
+  points: string[]
+  warning_title: string
+  warnings: string[]
+  sources: Source[]
+}
+
+export type SafetyOverview = {
+  checked: string
+  notice: string
+  emergency_numbers: Phone[]
+  emergency_sources: Source[]
+  tourist_police_office: Phone
+  rescue_office: Phone
+  sections: SafetySection[]
+}
+
+export type LocalSafety = {
+  destination: PlaceRef
+  tourist_police: { place: string; phone: Phone | null; temporary: boolean }[]
+  high_altitude: boolean
+  high_altitude_note: string
+  aid_post: { name: string; altitude_m: number; note: string } | null
+  note: string
+  sources: Source[]
+}
+
+export async function getSafety() {
+  return (await apiClient.get('/travel-info/safety')).data as SafetyOverview
+}
+
+export async function getLocalSafety(destinations: string[]) {
+  const params = new URLSearchParams()
+  destinations.forEach((slug) => params.append('destination', slug))
+  return (await apiClient.get('/travel-info/safety/places', { params })).data as LocalSafety[]
+}

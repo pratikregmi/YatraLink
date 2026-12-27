@@ -1,7 +1,8 @@
 """Adapter: travel info from the in-code catalog."""
 
-from app.features.travel_info import catalog
+from app.features.travel_info import catalog, safety
 from app.features.travel_info.catalog import DestinationSeason, GuideRule, Permit, Season
+from app.features.travel_info.safety import LocalSafety, Phone, Section
 
 
 class StaticTravelInfoCatalog:
@@ -25,3 +26,20 @@ class StaticTravelInfoCatalog:
 
     def notice(self) -> str:
         return catalog.NOTICE
+
+
+class StaticSafetyCatalog:
+    def emergency_numbers(self) -> tuple[Phone, ...]:
+        return safety.EMERGENCY_NUMBERS
+
+    def sections(self) -> tuple[Section, ...]:
+        return safety.SECTIONS
+
+    def local_for(self, slug: str) -> LocalSafety:
+        return safety.local_for(slug)
+
+    def checked(self) -> str:
+        return safety.CHECKED
+
+    def notice(self) -> str:
+        return safety.NOTICE

@@ -21,6 +21,7 @@ import { CultureStrip } from '../cultures/CultureStrip'
 import { TrekRoutePanel } from '../stays/TrekRoutePanel'
 import { AddToTrip } from '../trips/AddToTrip'
 import { DestinationTravelInfo } from '../travel/DestinationTravelInfo'
+import { DestinationSafety } from '../travel/DestinationSafety'
 
 type DestinationPageProps = {
   slug: string
@@ -216,6 +217,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
               <p className="destination-summary">{destination.summary}</p>
 
               <DestinationTravelInfo destinationSlug={destination.slug} destinationName={destination.name} navigate={navigate} />
+              <DestinationSafety destinationSlug={destination.slug} destinationName={destination.name} navigate={navigate} />
 
               <h2 className="destination-section-title">Places to visit</h2>
               <div className="place-list">

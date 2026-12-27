@@ -75,6 +75,8 @@ class BookingService:
             if current_day in blocked_days:
                 raise ApplicationError('Provider is unavailable for the selected dates', 409)
             current_day += timedelta(days=1)
+        if self.bookings.accepted_overlap(provider.id, start_date, end_date) is not None:
+            raise ApplicationError('This guide is already booked for some of those dates.', 409)
 
         days = max((end_date.date() - start_date.date()).days, 1)
         booking = Booking(

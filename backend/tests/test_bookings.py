@@ -113,13 +113,22 @@ def test_accepted_bookings_cannot_overlap_and_other_users_get_404() -> None:
             start_date=datetime(2026, 12, 15, tzinfo=timezone.utc),
             end_date=datetime(2026, 12, 17, tzinfo=timezone.utc),
         )
-        service.change_status(actor=guide, booking_id=first.id, status=BookingStatus.ACCEPTED)
+        # Two overlapping requests can wait side by side; the guide can accept only one.
         second = service.create(
             tourist=other_tourist,
             provider_id=provider.id,
             start_date=datetime(2026, 12, 16, tzinfo=timezone.utc),
             end_date=datetime(2026, 12, 18, tzinfo=timezone.utc),
         )
+        service.change_status(actor=guide, booking_id=first.id, status=BookingStatus.ACCEPTED)
+        # Once a booking is accepted, new requests for those days are refused straight away.
+        with pytest.raises(ApplicationError, match='already booked'):
+            service.create(
+                tourist=other_tourist,
+                provider_id=provider.id,
+                start_date=datetime(2026, 12, 16, tzinfo=timezone.utc),
+                end_date=datetime(2026, 12, 17, tzinfo=timezone.utc),
+            )
 
         with pytest.raises(ApplicationError, match='accepted booking'):
             service.change_status(actor=guide, booking_id=second.id, status=BookingStatus.ACCEPTED)

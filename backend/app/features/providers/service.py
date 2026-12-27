@@ -1,9 +1,10 @@
 """Provider profile, availability and approval use cases. Framework-free: everything comes in
 through ports."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
+from app.core.clock import day_start_utc, to_utc_datetime, utc_now
 from app.core.errors import ApplicationError
 from app.core.ports import Notifier, UnitOfWork
 from app.domain.models import Provider, ProviderAvailability, ProviderCategory, ProviderStatus, User, UserRole
@@ -12,6 +13,10 @@ from app.features.providers.ports import Availability, Providers
 
 
 PLACEHOLDER_BIO = 'Profile pending completion.'
+# Same limit as one booking request.
+MAX_SEARCH_DAYS = 60
+# How far ahead a traveler can look at one guide's taken days in one request.
+MAX_CALENDAR_DAYS = 186
 
 
 class ProviderService:
@@ -122,8 +127,16 @@ class ProviderService:
         destination: str | None = None,
         min_price: Decimal | None = None,
         max_price: Decimal | None = None,
+        free_from: date | None = None,
+        free_until: date | None = None,
     ) -> list[Provider]:
+        if (free_from is None) != (free_until is None):
+            raise ApplicationError('Choose both a first and a last day.', 422)
+        if free_from is not None and free_until is not None:
+            self._check_range(free_from, free_until, MAX_SEARCH_DAYS)
         return self.providers.search(
+            free_from=free_from,
+            free_until=free_until,
             category=category,
             language=language,
             region=region,
@@ -131,6 +144,30 @@ class ProviderService:
             min_price=min_price,
             max_price=max_price,
         )
+
+    @staticmethod
+    def _check_range(first: date, last: date, limit: int) -> None:
+        if last < first:
+            raise ApplicationError('The last day must be on or after the first day.', 422)
+        # A day of slack: it is already tomorrow in Nepal while it is still yesterday in the Americas.
+        if first < utc_now().date() - timedelta(days=1):
+            raise ApplicationError('Choose dates from today onwards.', 422)
+        if (last - first).days + 1 > limit:
+            raise ApplicationError(f'Choose a range of up to {limit} days.', 422)
+
+    def busy_days(self, provider_id: int, first: date, last: date) -> list[date]:
+        """Days an approved guide can't take a new booking: blocked on their calendar or already booked.
+        Only dates are returned, never who booked or why."""
+        provider = self.get_approved(provider_id)
+        self._check_range(first, last, MAX_CALENDAR_DAYS)
+        days = {record.day for record in self.availability.list_for_provider(provider.id, first, last) if record.is_blocked}
+        for booking in self.providers.accepted_bookings_between(provider.id, day_start_utc(first), day_start_utc(last, days_after=1)):
+            start, end = to_utc_datetime(booking.start_date), to_utc_datetime(booking.end_date)
+            day = max(start.date(), first)
+            while day <= last and day_start_utc(day) < end:
+                days.add(day)
+                day += timedelta(days=1)
+        return sorted(days)
 
     def get_approved(self, provider_id: int) -> Provider:
         provider = self.providers.get_by_id(provider_id, approved_only=True)

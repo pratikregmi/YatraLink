@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -117,3 +117,10 @@ class ProviderResponse(BaseModel):
 class ProviderDiscoveryResponse(ProviderResponse):
     review_count: int = 0
     average_rating: float | None = None
+
+
+class BusyDaysResponse(BaseModel):
+    start: date
+    end: date
+    # Days the guide can't take a new booking. Dates only: never who booked or why.
+    days: list[date]

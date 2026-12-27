@@ -179,8 +179,14 @@ export async function listGuides(filters: {
   destination?: string
   language?: string
   category?: ProviderCategory
+  availableFrom?: string
+  availableTo?: string
 }) {
   const params: Record<string, string> = {}
+  if (filters.availableFrom && filters.availableTo) {
+    params.available_from = filters.availableFrom
+    params.available_to = filters.availableTo
+  }
   if (filters.destination) params.destination = filters.destination
   if (filters.language) params.language = filters.language
   if (filters.category) params.category = filters.category
@@ -191,6 +197,12 @@ export async function listGuides(filters: {
 export async function getGuide(id: number) {
   const response = await apiClient.get(`/providers/${id}`)
   return response.data as Guide
+}
+
+/** Days a guide can't take a new booking (blocked or already booked). Dates only. */
+export async function getBusyDays(id: number, start: string, end: string) {
+  const response = await apiClient.get(`/providers/${id}/busy-days`, { params: { start, end } })
+  return (response.data as { days: string[] }).days
 }
 
 export async function getGuideReviews(id: number) {

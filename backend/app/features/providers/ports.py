@@ -1,10 +1,10 @@
 """Ports of the providers feature."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from app.domain.models import Provider, ProviderAvailability, ProviderCategory, ProviderStatus
+from app.domain.models import Booking, Provider, ProviderAvailability, ProviderCategory, ProviderStatus
 
 
 class Providers(Protocol):
@@ -21,7 +21,11 @@ class Providers(Protocol):
         destination: str | None = None,
         min_price: Decimal | None = None,
         max_price: Decimal | None = None,
+        free_from: date | None = None,
+        free_until: date | None = None,
     ) -> list[Provider]: ...
+
+    def accepted_bookings_between(self, provider_id: int, start: datetime, end: datetime) -> list[Booking]: ...
 
     def list_all(self, status: ProviderStatus | None = None) -> list[Provider]: ...
 

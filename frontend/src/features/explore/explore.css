@@ -1534,3 +1534,147 @@
   background: #fff;
   color: #063c68;
 }
+
+/* ---------- Guides free on my dates ---------- */
+
+.guide-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  color-scheme: light;
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted, #6c8192);
+  font-size: 13px;
+}
+
+.date-filter legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.date-filter input {
+  padding: 9px 10px;
+  border: 1px solid #cfdbe4;
+  border-radius: 10px;
+  background: #fff;
+  color: #183d5a;
+  font: inherit;
+  font-size: 15px;
+}
+
+.date-filter input:focus {
+  outline: 2px solid rgba(8, 119, 199, 0.35);
+  border-color: var(--blue, #0877c7);
+}
+
+.date-filter-clear {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cfdbe4;
+  border-radius: 50%;
+  background: #fff;
+  color: #3d5a70;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.explore-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.booking-clash,
+.booking-free {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.booking-clash {
+  border: 1px solid #f5c2a8;
+  background: #fff4ee;
+  color: #8a3a12;
+}
+
+.booking-free {
+  background: #eef8f1;
+  color: #1d6b3a;
+}
+
+.booking-taken {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.booking-taken > span {
+  color: #3d5a70;
+  font-weight: 700;
+}
+
+.booking-taken p {
+  margin: 0;
+  color: var(--muted, #6c8192);
+}
+
+.booking-taken ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booking-taken li {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1f4f7;
+  color: #3d5a70;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .guide-filters,
+  .date-filter {
+    width: 100%;
+  }
+
+  .date-filter input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 8px;
+    font-size: 14px;
+  }
+
+  .date-filter label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .date-filter-clear {
+    flex: none;
+  }
+
+  .guide-filters .language-filter,
+  .guide-filters .language-filter select {
+    width: 100%;
+    min-width: 0;
+  }
+}

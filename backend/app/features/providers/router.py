@@ -16,6 +16,7 @@ from app.features.reviews.wiring import get_review_service
 from app.features.verifications.wiring import get_verification_service
 from app.domain.models import Provider, ProviderCategory, User
 from app.features.providers.schemas import (
+    BusyDaysResponse,
     ProviderDiscoveryResponse,
     ProviderOnboardRequest,
     ProviderResponse,
@@ -41,19 +42,26 @@ def discover_providers(
     destination: str | None = Query(default=None, min_length=1, max_length=80),
     min_price: Decimal | None = Query(default=None, ge=0),
     max_price: Decimal | None = Query(default=None, ge=0),
+    available_from: date | None = Query(default=None),
+    available_to: date | None = Query(default=None),
     service: ProviderService = Depends(get_provider_service),
     verification_service: VerificationService = Depends(get_verification_service),
 ) -> list[dict]:
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(status_code=400, detail='min_price cannot exceed max_price')
-    providers = service.discover(
-        category=category,
-        language=language,
-        region=region,
-        destination=destination.strip().lower() if destination else None,
-        min_price=min_price,
-        max_price=max_price,
-    )
+    try:
+        providers = service.discover(
+            category=category,
+            language=language,
+            region=region,
+            destination=destination.strip().lower() if destination else None,
+            min_price=min_price,
+            max_price=max_price,
+            free_from=available_from,
+            free_until=available_to,
+        )
+    except ApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     return _provider_payloads(providers, service, verification_service)
 
 
@@ -240,6 +248,20 @@ def set_my_availability(
             is_blocked=payload.is_blocked,
             note=payload.note,
         )
+    except ApplicationError as error:
+        raise_application_error(error)
+    raise AssertionError('unreachable')
+
+
+@router.get('/{provider_id}/busy-days', response_model=BusyDaysResponse)
+def provider_busy_days(
+    provider_id: int,
+    start: date = Query(),
+    end: date = Query(),
+    service: ProviderService = Depends(get_provider_service),
+) -> BusyDaysResponse:
+    try:
+        return BusyDaysResponse(start=start, end=end, days=service.busy_days(provider_id, start, end))
     except ApplicationError as error:
         raise_application_error(error)
     raise AssertionError('unreachable')

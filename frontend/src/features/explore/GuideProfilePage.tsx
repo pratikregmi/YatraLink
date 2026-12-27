@@ -3,7 +3,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import {
+  addDays,
   dayCount,
+  getBusyDays,
   getGuide,
   getGuideReviews,
   listDestinations,
@@ -16,6 +18,7 @@ import {
 import { RatingSummary, TrustBadge } from './GuideCard'
 import { CATEGORY_LABELS, formatDay, formatLastDay, formatRate, initials } from './labels'
 import { TouristShell } from './TouristShell'
+import { formatCalendarDay, formatRange, isCompleteRange, localToday, readTripDates, saveTripDates, toRanges } from './tripDates'
 import { AddToTrip } from '../trips/AddToTrip'
 import { MessageButton } from '../messages/MessageButton'
 
@@ -25,13 +28,37 @@ type GuideProfilePageProps = {
   onRequireLogin: () => void
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10)
+// How far ahead the form looks for taken days.
+const CALENDAR_DAYS = 180
+const SHOWN_RANGES = 6
+
+/** Dates the traveler searched with (from the guide list link), else the ones remembered for this tab. */
+function startingDates() {
+  const params = new URLSearchParams(window.location.search)
+  const linked = { first: params.get('first') ?? '', last: params.get('last') ?? '' }
+  const dates = isCompleteRange(linked) && linked.first >= localToday() ? linked : readTripDates()
+  return isCompleteRange(dates) ? dates : { first: '', last: '' }
 }
 
 function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Booking) => void }) {
-  const [firstDay, setFirstDay] = useState('')
-  const [lastDay, setLastDay] = useState('')
+  const [initial] = useState(startingDates)
+  const [firstDay, setFirstDay] = useState(initial.first)
+  const [lastDay, setLastDay] = useState(initial.last)
+  const [busy, setBusy] = useState<string[] | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const start = localToday()
+    getBusyDays(guide.id, start, addDays(start, CALENDAR_DAYS))
+      .then((days) => active && setBusy(days))
+      .catch(() => active && setBusy(null))
+    return () => {
+      active = false
+    }
+  }, [guide.id])
+
+  const clashes = busy && firstDay && lastDay ? busy.filter((day) => day >= firstDay && day <= lastDay) : []
+  const takenRanges = busy ? toRanges(busy) : []
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -48,6 +75,10 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
     }
     if (days < 1) {
       setError('The last day must be on or after the first day.')
+      return
+    }
+    if (clashes.length > 0) {
+      setError('Some of those days are already taken. Choose other dates.')
       return
     }
     if (days > 60) {
@@ -78,11 +109,14 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
           <span>First day</span>
           <input
             type="date"
-            min={today()}
+            min={localToday()}
             value={firstDay}
             onChange={(event) => {
-              setFirstDay(event.target.value)
-              if (!lastDay || event.target.value > lastDay) setLastDay(event.target.value)
+              const first = event.target.value
+              const last = !lastDay || first > lastDay ? first : lastDay
+              setFirstDay(first)
+              setLastDay(last)
+              saveTripDates({ first, last })
               setError('')
             }}
             required
@@ -92,16 +126,41 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
           <span>Last day</span>
           <input
             type="date"
-            min={firstDay || today()}
+            min={firstDay || localToday()}
             value={lastDay}
             onChange={(event) => {
               setLastDay(event.target.value)
+              if (firstDay) saveTripDates({ first: firstDay, last: event.target.value })
               setError('')
             }}
             required
           />
         </label>
       </div>
+      {clashes.length > 0 ? (
+        <p className="booking-clash" role="alert">
+          {guide.full_name.split(' ')[0]} isn’t available on {clashes.slice(0, 4).map(formatCalendarDay).join(', ')}
+          {clashes.length > 4 ? ` and ${clashes.length - 4} more day${clashes.length - 4 === 1 ? '' : 's'}` : ''}. Choose other dates, or
+          message them to ask.
+        </p>
+      ) : (
+        firstDay && lastDay && busy && days > 0 && <p className="booking-free">✓ Nothing booked or blocked on these days yet.</p>
+      )}
+      {busy && (
+        <div className="booking-taken">
+          <span>Already taken</span>
+          {takenRanges.length === 0 ? (
+            <p>No days booked or blocked in the next 6 months.</p>
+          ) : (
+            <ul>
+              {takenRanges.slice(0, SHOWN_RANGES).map((range) => (
+                <li key={range.first}>{formatRange(range.first, range.last)}</li>
+              ))}
+              {takenRanges.length > SHOWN_RANGES && <li>+{takenRanges.length - SHOWN_RANGES} more</li>}
+            </ul>
+          )}
+        </div>
+      )}
       <label className="booking-notes">
         <span>Message to {guide.full_name.split(' ')[0] || 'the guide'} <em>optional</em></span>
         <textarea
@@ -121,7 +180,7 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
         </div>
       )}
       {error && <p className="explore-error" role="alert">{error}</p>}
-      <button type="submit" className="tourist-primary tourist-primary--block" disabled={submitting}>
+      <button type="submit" className="tourist-primary tourist-primary--block" disabled={submitting || clashes.length > 0}>
         {submitting ? 'Sending request…' : 'Request booking'}
       </button>
       <small className="booking-note">No payment now. The guide reviews your request and accepts or declines it.</small>

@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { getDestination, listGuides, listLanguages, type DestinationDetail, type Guide, type Place } from './api'
 import { StoriesStrip } from '../blogs/StoriesStrip'
 import { GuideCard } from './GuideCard'
+import { formatRange, isCompleteRange, localToday, readTripDates, saveTripDates, type TripDates } from './tripDates'
 import { CATEGORY_LABELS, destinationTone } from './labels'
 import { DestinationMap } from './map/DestinationMap'
 import { directionsUrl, distanceFrom, formatDistance } from './map/geo'
@@ -46,6 +47,10 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
   const [language, setLanguage] = useState(() => window.localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? '')
   const [guides, setGuides] = useState<Guide[] | null>(null)
   const [guideError, setGuideError] = useState('')
+  const [dates, setDates] = useState<TripDates>(readTripDates)
+  const datesReady = isCompleteRange(dates)
+  const queryFrom = datesReady ? dates.first : ''
+  const queryTo = datesReady ? dates.last : ''
   const [focusPlace, setFocusPlace] = useState(readHashPlace)
   const [ridePlace, setRidePlace] = useState<string | null | undefined>(undefined)
   // A stay picked as the drop-off; cleared whenever the dialog closes.
@@ -78,7 +83,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
   useEffect(() => {
     if (!user) return
     let active = true
-    listGuides({ destination: slug, language: language || undefined })
+    listGuides({ destination: slug, language: language || undefined, availableFrom: queryFrom || undefined, availableTo: queryTo || undefined })
       .then((data) => {
         if (active) {
           setGuides(data)
@@ -89,7 +94,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
     return () => {
       active = false
     }
-  }, [slug, language, user])
+  }, [slug, language, user, queryFrom, queryTo])
 
   useEffect(() => {
     if (!destination || !focusPlace) return
@@ -102,6 +107,24 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
     setGuides(null)
     if (value) window.localStorage.setItem(LANGUAGE_STORAGE_KEY, value)
     else window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+  }
+
+  const chooseDates = (next: TripDates) => {
+    // Moving the first day past the last day drags the last day along.
+    const fixed = next.first && next.last && next.last < next.first ? { ...next, last: next.first } : next
+    const wasReady = isCompleteRange(dates)
+    setDates(fixed)
+    saveTripDates(fixed)
+    if (isCompleteRange(fixed) || wasReady) setGuides(null)
+  }
+
+  const guideLink = (id: number) => {
+    const params = new URLSearchParams({ from: slug })
+    if (datesReady) {
+      params.set('first', dates.first)
+      params.set('last', dates.last)
+    }
+    return `/guides/${id}?${params.toString()}`
   }
 
   const heroPhoto = destinationPhoto(slug)
@@ -349,18 +372,53 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                 <h2>
                   Guides for {focusedPlace ? focusedPlace.name : destination.name}
                 </h2>
-                <p>Approved guides who cover {destination.name}. Pick the language you’re most comfortable in.</p>
+                <p>
+                  {datesReady
+                    ? `Approved guides who cover ${destination.name} and are free every day from ${formatRange(dates.first, dates.last)}.`
+                    : `Approved guides who cover ${destination.name}. Add your dates to see who’s free, and pick the language you’re most comfortable in.`}
+                </p>
               </div>
               {user && (
-                <label className="language-filter">
-                  <span>I speak</span>
-                  <select value={language} onChange={(event) => chooseLanguage(event.target.value)}>
-                    <option value="">Any language</option>
-                    {languages.map((item) => (
-                      <option key={item} value={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
+                <div className="guide-filters">
+                  <fieldset className="date-filter">
+                    <legend>My dates</legend>
+                    <label>
+                      <span className="auth-visually-hidden">First day</span>
+                      <input
+                        type="date"
+                        aria-label="First day"
+                        min={localToday()}
+                        value={dates.first}
+                        onChange={(event) => chooseDates({ first: event.target.value, last: dates.last || event.target.value })}
+                      />
+                    </label>
+                    <span aria-hidden="true">to</span>
+                    <label>
+                      <span className="auth-visually-hidden">Last day</span>
+                      <input
+                        type="date"
+                        aria-label="Last day"
+                        min={dates.first || localToday()}
+                        value={dates.last}
+                        onChange={(event) => chooseDates({ first: dates.first || event.target.value, last: event.target.value })}
+                      />
+                    </label>
+                    {(dates.first || dates.last) && (
+                      <button type="button" className="date-filter-clear" aria-label="Clear dates" onClick={() => chooseDates({ first: '', last: '' })}>
+                        ×
+                      </button>
+                    )}
+                  </fieldset>
+                  <label className="language-filter">
+                    <span>I speak</span>
+                    <select value={language} onChange={(event) => chooseLanguage(event.target.value)}>
+                      <option value="">Any language</option>
+                      {languages.map((item) => (
+                        <option key={item} value={item}>{item}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               )}
             </div>
 
@@ -381,14 +439,23 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
             {user && guides && guides.length === 0 && (
               <div className="explore-empty">
                 <strong>
-                  No approved guides {language ? `who speak ${language} ` : ''}cover {destination.name} yet.
+                  {datesReady
+                    ? `No guides ${language ? `who speak ${language} ` : ''}covering ${destination.name} are free every day from ${formatRange(dates.first, dates.last)}.`
+                    : `No approved guides ${language ? `who speak ${language} ` : ''}cover ${destination.name} yet.`}
                 </strong>
                 <p>
-                  YatraOne is new and guides are joining. {language ? 'Try “Any language”, or check back soon.' : 'Check back soon.'}
+                  {datesReady
+                    ? 'Try other dates, or clear the dates to see every guide and message one about your trip.'
+                    : `YatraOne is new and guides are joining. ${language ? 'Try “Any language”, or check back soon.' : 'Check back soon.'}`}
                 </p>
-                {language && (
-                  <button type="button" className="explore-chip" onClick={() => chooseLanguage('')}>Show all languages</button>
-                )}
+                <div className="explore-empty-actions">
+                  {datesReady && (
+                    <button type="button" className="explore-chip" onClick={() => chooseDates({ first: '', last: '' })}>Clear dates</button>
+                  )}
+                  {language && (
+                    <button type="button" className="explore-chip" onClick={() => chooseLanguage('')}>Show all languages</button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -400,7 +467,7 @@ export function DestinationPage({ slug, navigate, onRequireLogin }: DestinationP
                     guide={guide}
                     highlightLanguage={language}
                     onOpen={() => {
-                      navigate(`/guides/${guide.id}?from=${destination.slug}`)
+                      navigate(guideLink(guide.id))
                       window.scrollTo({ top: 0 })
                     }}
                   />

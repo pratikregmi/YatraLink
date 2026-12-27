@@ -1,11 +1,22 @@
 """Provider discovery and persistence queries."""
 
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, literal
+from sqlalchemy import and_, exists, func, literal
 from sqlalchemy.orm import Session, selectinload
 
-from app.domain.models import Provider, ProviderCategory, ProviderServiceArea, ProviderStatus, Review
+from app.core.clock import day_start_utc
+from app.domain.models import (
+    Booking,
+    BookingStatus,
+    Provider,
+    ProviderAvailability,
+    ProviderCategory,
+    ProviderServiceArea,
+    ProviderStatus,
+    Review,
+)
 
 
 class ProviderRepository:
@@ -31,6 +42,8 @@ class ProviderRepository:
         destination: str | None = None,
         min_price: Decimal | None = None,
         max_price: Decimal | None = None,
+        free_from: date | None = None,
+        free_until: date | None = None,
     ) -> list[Provider]:
         query = (
             self.db.query(Provider)
@@ -55,7 +68,38 @@ class ProviderRepository:
             query = query.filter(Provider.daily_rate >= min_price)
         if max_price is not None:
             query = query.filter(Provider.daily_rate <= max_price)
+        if free_from is not None and free_until is not None:
+            # Free means: no day blocked on their calendar and no accepted booking touching the range.
+            blocked = exists().where(
+                and_(
+                    ProviderAvailability.provider_id == Provider.id,
+                    ProviderAvailability.is_blocked.is_(True),
+                    ProviderAvailability.day >= free_from,
+                    ProviderAvailability.day <= free_until,
+                ),
+            )
+            booked = exists().where(
+                and_(
+                    Booking.provider_id == Provider.id,
+                    Booking.status == BookingStatus.ACCEPTED,
+                    Booking.start_date < day_start_utc(free_until, days_after=1),
+                    Booking.end_date > day_start_utc(free_from),
+                ),
+            )
+            query = query.filter(~blocked, ~booked)
         return query.order_by(Provider.id.desc()).all()
+
+    def accepted_bookings_between(self, provider_id: int, start: datetime, end: datetime) -> list[Booking]:
+        return (
+            self.db.query(Booking)
+            .filter(
+                Booking.provider_id == provider_id,
+                Booking.status == BookingStatus.ACCEPTED,
+                Booking.start_date < end,
+                Booking.end_date > start,
+            )
+            .all()
+        )
 
     def list_all(self, status: ProviderStatus | None = None) -> list[Provider]:
         query = self.db.query(Provider).options(selectinload(Provider.user), selectinload(Provider.service_areas))

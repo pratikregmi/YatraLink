@@ -10,17 +10,22 @@ type StayGridProps = StayCardActions & {
   variant?: 'default' | 'two'
 }
 
-type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }
+type ViewTransition = { ready: Promise<void>; finished: Promise<void> }
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => ViewTransition }
 
 /** Runs a layout change as an animated view transition where the browser supports it. */
 function animate(update: () => void): Promise<void> {
   const doc = document as ViewTransitionDocument
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (!doc.startViewTransition || reduced) {
+  // A hidden tab can't animate; the browser would abort the transition anyway.
+  if (!doc.startViewTransition || reduced || document.visibilityState === 'hidden') {
     flushSync(update)
     return Promise.resolve()
   }
-  return doc.startViewTransition(() => flushSync(update)).finished.catch(() => undefined)
+  const transition = doc.startViewTransition(() => flushSync(update))
+  // An aborted transition rejects both promises; the update itself has still run.
+  transition.ready.catch(() => undefined)
+  return transition.finished.catch(() => undefined)
 }
 
 /**

@@ -54,12 +54,17 @@ export function ReserveDialog({ vehicle, onClose, onReserved }: ReserveDialogPro
   const days = daysBetween(firstDay, lastDay)
   const total = days * Number(vehicle.daily_rate)
 
+  // Blocks a second submit before React has re-rendered the disabled button.
+  const sending = useRef(false)
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (sending.current) return
     if (days < 1) {
       setError('The last day must be on or after the first day.')
       return
     }
+    sending.current = true
     setSaving(true)
     setError('')
     try {
@@ -69,6 +74,7 @@ export function ReserveDialog({ vehicle, onClose, onReserved }: ReserveDialogPro
     } catch (submitError) {
       setError(getApiErrorMessage(submitError, 'Could not send your request.'))
     } finally {
+      sending.current = false
       setSaving(false)
     }
   }

@@ -78,7 +78,7 @@ export function GuideProfileForm({ profile, onSaved }: GuideProfileFormProps) {
         </label>
         <label>
           <span>Daily rate (USD)</span>
-          <input type="number" min={0} step="0.01" value={rate} placeholder="Leave empty if you don’t take online requests" onChange={(event) => setRate(event.target.value)} />
+          <input type="number" min={0} max={99999999} step="0.01" value={rate} placeholder="Leave empty if you don’t take online requests" onChange={(event) => setRate(event.target.value)} />
         </label>
       </div>
 

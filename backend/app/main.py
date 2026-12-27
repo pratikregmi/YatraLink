@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 
 from app.adapters.http.api_router import router as api_router
+from app.adapters.http.errors import UnexpectedErrorMiddleware
 from app.features.auth.dependencies import require_admin
 from app.config import get_settings
 
@@ -19,6 +20,8 @@ app = FastAPI(
 # on a different Vite port still works. Elsewhere only BACKEND_CORS_ORIGINS is allowed.
 LOCAL_DEV_ORIGIN_REGEX = r'^http://(localhost|127\.0\.0\.1)(:\d+)?$'
 
+# Added first so it sits inside CORS: unexpected errors still get CORS headers.
+app.add_middleware(UnexpectedErrorMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.backend_cors_origins,

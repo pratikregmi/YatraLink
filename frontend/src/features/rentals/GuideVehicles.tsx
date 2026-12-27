@@ -116,6 +116,7 @@ function VehicleForm({
           required
           type="number"
           min="1"
+          max="99999999"
           step="1"
           inputMode="numeric"
           value={form.daily_rate}

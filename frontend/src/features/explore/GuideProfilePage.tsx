@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
@@ -62,6 +62,8 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // Blocks a second submit before React has re-rendered the disabled button.
+  const sending = useRef(false)
 
   const days = firstDay && lastDay ? dayCount(firstDay, lastDay) : 0
   const rate = guide.daily_rate === null ? null : Number(guide.daily_rate)
@@ -69,6 +71,7 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (sending.current) return
     if (!firstDay || !lastDay) {
       setError('Choose your first and last day.')
       return
@@ -85,6 +88,7 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
       setError('Requests can cover up to 60 days. Split longer trips into several requests.')
       return
     }
+    sending.current = true
     setSubmitting(true)
     setError('')
     try {
@@ -92,6 +96,7 @@ function BookingForm({ guide, onBooked }: { guide: Guide; onBooked: (booking: Bo
     } catch (submitError) {
       setError(getApiErrorMessage(submitError, 'Could not send your request.'))
     } finally {
+      sending.current = false
       setSubmitting(false)
     }
   }

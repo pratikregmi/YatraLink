@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
@@ -46,6 +46,8 @@ function BookingCard({ item, onRequireLogin, navigate }: { item: Experience; onR
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [sent, setSent] = useState<ExperienceBooking | null>(null)
+  // Blocks a second submit before React has re-rendered the disabled button.
+  const sending = useRef(false)
   const isTraveler = user?.role === 'TOURIST'
   const runsThatDay = day !== '' && item.weekdays.includes(weekdayOf(day))
 
@@ -68,6 +70,7 @@ function BookingCard({ item, onRequireLogin, navigate }: { item: Experience; onR
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (sending.current) return
     if (!user) {
       onRequireLogin()
       return
@@ -76,6 +79,7 @@ function BookingCard({ item, onRequireLogin, navigate }: { item: Experience; onR
       setError(`This experience runs ${describeWeekdays(item.weekdays).toLowerCase()}. Pick one of those days.`)
       return
     }
+    sending.current = true
     setSaving(true)
     setError('')
     try {
@@ -84,6 +88,7 @@ function BookingCard({ item, onRequireLogin, navigate }: { item: Experience; onR
       setError(getApiErrorMessage(sendError, 'Could not send your request.'))
       getPlaces(item.id, day).then(setPlaces).catch(() => undefined)
     } finally {
+      sending.current = false
       setSaving(false)
     }
   }

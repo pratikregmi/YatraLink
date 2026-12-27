@@ -13,6 +13,13 @@ from app.domain.models import BookingStatus, Provider, ProviderCategory, Provide
 from app.features.providers.wiring import build_provider_service
 from app.features.bookings.wiring import build_booking_service
 
+# Fixed calendar dates go stale; these stay in the future.
+BASE_DAY = (datetime.now(timezone.utc) + timedelta(days=30)).date()
+
+
+def at(offset: int) -> datetime:
+    return datetime.combine(BASE_DAY + timedelta(days=offset), datetime.min.time(), tzinfo=timezone.utc)
+
 
 def email(prefix: str) -> str:
     return f'{prefix}-{uuid4().hex[:10]}@example.com'
@@ -84,7 +91,7 @@ def test_blocked_day_rejects_booking() -> None:
         provider_service = build_provider_service(db)
         provider_service.set_availability(
             current_user=guide,
-            day=date(2026, 12, 11),
+            day=BASE_DAY,
             is_blocked=True,
         )
 
@@ -92,8 +99,8 @@ def test_blocked_day_rejects_booking() -> None:
             build_booking_service(db).create(
                 tourist=tourist,
                 provider_id=provider.id,
-                start_date=datetime(2026, 12, 11, tzinfo=timezone.utc),
-                end_date=datetime(2026, 12, 12, tzinfo=timezone.utc),
+                start_date=at(0),
+                end_date=at(1),
             )
     finally:
         db.close()
@@ -110,15 +117,15 @@ def test_accepted_bookings_cannot_overlap_and_other_users_get_404() -> None:
         first = service.create(
             tourist=tourist,
             provider_id=provider.id,
-            start_date=datetime(2026, 12, 15, tzinfo=timezone.utc),
-            end_date=datetime(2026, 12, 17, tzinfo=timezone.utc),
+            start_date=at(4),
+            end_date=at(6),
         )
         # Two overlapping requests can wait side by side; the guide can accept only one.
         second = service.create(
             tourist=other_tourist,
             provider_id=provider.id,
-            start_date=datetime(2026, 12, 16, tzinfo=timezone.utc),
-            end_date=datetime(2026, 12, 18, tzinfo=timezone.utc),
+            start_date=at(5),
+            end_date=at(7),
         )
         service.change_status(actor=guide, booking_id=first.id, status=BookingStatus.ACCEPTED)
         # Once a booking is accepted, new requests for those days are refused straight away.
@@ -126,8 +133,8 @@ def test_accepted_bookings_cannot_overlap_and_other_users_get_404() -> None:
             service.create(
                 tourist=other_tourist,
                 provider_id=provider.id,
-                start_date=datetime(2026, 12, 16, tzinfo=timezone.utc),
-                end_date=datetime(2026, 12, 17, tzinfo=timezone.utc),
+                start_date=at(5),
+                end_date=at(6),
             )
 
         with pytest.raises(ApplicationError, match='accepted booking'):
@@ -166,6 +173,8 @@ def test_provider_can_complete_booking_after_end_date() -> None:
         provider = approved_provider(db, guide)
         service = build_booking_service(db)
         start = datetime.now(timezone.utc) - timedelta(days=5)
+        # Recorded back when the trip was still ahead.
+        service.today = lambda: start.date()
         booking = service.create(tourist=tourist, provider_id=provider.id, start_date=start, end_date=start + timedelta(days=2))
         service.change_status(actor=guide, booking_id=booking.id, status=BookingStatus.ACCEPTED)
 

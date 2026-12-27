@@ -17,6 +17,8 @@ PLACEHOLDER_BIO = 'Profile pending completion.'
 MAX_SEARCH_DAYS = 60
 # How far ahead a traveler can look at one guide's taken days in one request.
 MAX_CALENDAR_DAYS = 186
+# Nobody plans further out than this, and it keeps date arithmetic far from the calendar's end.
+MAX_DAYS_AHEAD = 730
 
 
 class ProviderService:
@@ -154,6 +156,8 @@ class ProviderService:
             raise ApplicationError('Choose dates from today onwards.', 422)
         if (last - first).days + 1 > limit:
             raise ApplicationError(f'Choose a range of up to {limit} days.', 422)
+        if first > utc_now().date() + timedelta(days=MAX_DAYS_AHEAD):
+            raise ApplicationError('Choose dates within the next two years.', 422)
 
     def busy_days(self, provider_id: int, first: date, last: date) -> list[date]:
         """Days an approved guide can't take a new booking: blocked on their calendar or already booked.

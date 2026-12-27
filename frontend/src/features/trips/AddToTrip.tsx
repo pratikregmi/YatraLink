@@ -77,13 +77,23 @@ export function AddToTrip({ kind, refId, name, variant = 'default' }: AddToTripP
     if (!title) return
     setBusy(true)
     setError('')
+    let created: { id: number; title: string } | null = null
     try {
       const plan = await createPlan({ title, day_count: 3 })
+      created = { id: plan.id, title: plan.title }
       await addPlanItem(plan.id, { kind, ref: String(refId) })
       setNewTitle('')
-      setAdded({ id: plan.id, title: plan.title })
+      setAdded(created)
     } catch (createError) {
-      setError(getApiErrorMessage(createError, 'Could not create the plan.'))
+      if (created) {
+        // The plan exists now: list it, so trying again adds to it instead of making a second one.
+        const madeTitle = created.title
+        setNewTitle('')
+        listPlans().then(setPlans).catch(() => undefined)
+        setError(`Made “${madeTitle}”, but couldn’t add ${name} to it. ${getApiErrorMessage(createError, '')} Pick the plan above to try again.`.replace(/\s+/g, ' '))
+      } else {
+        setError(getApiErrorMessage(createError, 'Could not create the plan.'))
+      }
     } finally {
       setBusy(false)
     }

@@ -1,6 +1,7 @@
 import { type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 
 import type { AccountKind } from './accountKinds'
+import { goTo } from '../../lib/navigation'
 import { passwordRules } from './passwordRules'
 
 export type AuthMode = 'signup' | 'login'
@@ -195,6 +196,16 @@ export function TouristAuth({
           </div>
           {fieldErrors.password && <span id="auth-password-error" className="auth-field-error">{fieldErrors.password}</span>}
         </label>
+
+        {mode === 'login' && (
+          <button
+            type="button"
+            className="auth-text-button auth-forgot"
+            onClick={() => goTo(`/reset-password${form.email.trim() ? `?email=${encodeURIComponent(form.email.trim())}` : ''}`)}
+          >
+            Forgot password?
+          </button>
+        )}
 
         {mode === 'signup' && (
           <>

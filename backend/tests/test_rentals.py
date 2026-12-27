@@ -118,7 +118,9 @@ def test_reservation_rules() -> None:
     owner, _, vehicle = owner_with_vehicle()
     tourist, _ = session('tourist', 'Rule Tester')
     assert reserve(owner, vehicle['id']).status_code == 403  # guides cannot reserve
-    assert reserve(tourist, vehicle['id'], start=-1).status_code == 400
+    # A day of slack for travelers west of the server; earlier is refused.
+    assert reserve(tourist, vehicle['id'], start=-2).status_code == 400
+    assert reserve(tourist, vehicle['id'], start=800).status_code == 400
     assert reserve(tourist, vehicle['id'], days=61).status_code == 400
     assert reserve(tourist, 999999).status_code == 404
     first = TODAY + timedelta(days=5)

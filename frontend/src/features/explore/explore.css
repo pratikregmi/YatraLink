@@ -1678,3 +1678,17 @@
     min-width: 0;
   }
 }
+
+/* ---------- unknown address ---------- */
+
+.not-found {
+  margin: 48px auto;
+  max-width: 560px;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}

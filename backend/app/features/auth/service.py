@@ -267,7 +267,8 @@ class AuthService:
 
     def issue_password_reset(self, email: str) -> str | None:
         user = self.users.get_by_email(email)
-        if user is None:
+        # A suspended account can't sign in, so it gets no reset link either.
+        if user is None or not user.is_active:
             return None
         now = datetime.now(timezone.utc)
         self.auth_tokens.invalidate_password_reset_tokens(user.id, now)

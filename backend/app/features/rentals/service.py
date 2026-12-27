@@ -7,7 +7,7 @@ provider added themselves.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from app.core.errors import ApplicationError
@@ -26,6 +26,8 @@ from app.features.admin.ports import AuditLog
 from app.features.rentals.ports import KnownDestinations, RentalProviders, Reservations, TrustLevels, Vehicles
 
 MAX_RENTAL_DAYS = 60
+# Same horizon as guide bookings.
+MAX_DAYS_AHEAD = 730
 MAX_DAILY_RATE = Decimal('1000000')
 SEAT_LIMITS = {VehicleKind.MOTORBIKE: 2, VehicleKind.SCOOTER: 2, VehicleKind.CAR: 8, VehicleKind.JEEP: 12}
 
@@ -204,8 +206,11 @@ class RentalService:
         vehicle = self.public_vehicle(vehicle_id).vehicle
         if vehicle.provider.user_id == tourist.id:
             raise ApplicationError('You cannot reserve your own vehicle', 400)
-        if first_day < self.today():
+        # One day of slack, as for guide bookings: it can still be yesterday for a traveler west of the server.
+        if first_day < self.today() - timedelta(days=1):
             raise ApplicationError('Pick a start day from today onwards', 400)
+        if first_day > self.today() + timedelta(days=MAX_DAYS_AHEAD):
+            raise ApplicationError('Pick dates within the next two years', 400)
         if last_day < first_day:
             raise ApplicationError('The last day must be on or after the first day', 400)
         days = (last_day - first_day).days + 1

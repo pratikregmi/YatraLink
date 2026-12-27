@@ -73,9 +73,11 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
       })
   }, [])
 
+  const isGuide = user?.role === 'LOCAL_GUIDE' || user?.role === 'PROVIDER'
   useEffect(() => {
-    if (user) load()
-  }, [user, load])
+    // Other account types see a short note instead; they have no guide profile to load.
+    if (isGuide) load()
+  }, [isGuide, load])
 
   if (!user) {
     return (

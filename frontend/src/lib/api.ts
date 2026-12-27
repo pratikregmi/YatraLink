@@ -148,7 +148,7 @@ export function getApiErrorStatus(error: unknown): number | null {
 
 function isUnauthenticatedAuthEndpoint(url: string | undefined) {
   const path = url?.split(/[?#]/, 1)[0] ?? ''
-  return /\/auth\/(?:refresh|logout|login|signup|verify-email(?:\/resend)?|(?:tourist|guide|blogger)\/(?:login|signup)|admin\/login)\/?$/.test(path)
+  return /\/auth\/(?:refresh|logout|login|signup|verify-email(?:\/resend)?|password-reset\/(?:request|confirm)|(?:tourist|guide|blogger)\/(?:login|signup)|admin\/login)\/?$/.test(path)
 }
 
 function addCsrfHeader(config: InternalAxiosRequestConfig) {
@@ -257,6 +257,16 @@ export async function verifyEmail(token: string) {
 
 export async function resendVerificationEmail(email: string) {
   const response = await apiClient.post('/auth/verify-email/resend', { email })
+  return response.data as { detail: string }
+}
+
+export async function requestPasswordReset(email: string) {
+  const response = await apiClient.post('/auth/password-reset/request', { email })
+  return response.data as { detail: string }
+}
+
+export async function confirmPasswordReset(token: string, password: string, passwordConfirmation: string) {
+  const response = await apiClient.post('/auth/password-reset/confirm', { token, password, password_confirmation: passwordConfirmation })
   return response.data as { detail: string }
 }
 

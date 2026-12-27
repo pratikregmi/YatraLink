@@ -82,6 +82,7 @@ def booking_service(blocked: set[date] | None = None):
         providers=FakeProviders(provider),
         availability=FakeCalendar(blocked or set()),
         notifier=notifier,
+        today=lambda: date(2027, 3, 1),
     )
     return service, uow, notifier
 
@@ -106,7 +107,17 @@ def test_booking_rules_are_enforced_by_the_service() -> None:
     guide = SimpleNamespace(id=2, role=UserRole.LOCAL_GUIDE)
     with pytest.raises(ApplicationError, match='Only traveler'):
         service.create(tourist=guide, provider_id=7, start_date=START, end_date=START + timedelta(days=1))
-    assert uow.commits == 0
+    # Dates in the past and very long requests are refused, as the booking form says.
+    past = datetime(2027, 2, 20, tzinfo=timezone.utc)
+    with pytest.raises(ApplicationError, match='from today onwards'):
+        service.create(tourist=TOURIST, provider_id=7, start_date=past, end_date=past + timedelta(days=2))
+    with pytest.raises(ApplicationError, match='up to 60 days'):
+        service.create(tourist=TOURIST, provider_id=7, start_date=START, end_date=START + timedelta(days=61))
+    # A day of slack for travelers west of UTC, and exactly 60 days is fine.
+    yesterday = datetime(2027, 2, 28, tzinfo=timezone.utc)
+    service, uow, _ = booking_service()
+    assert service.create(tourist=TOURIST, provider_id=7, start_date=yesterday, end_date=yesterday + timedelta(days=60))
+    assert uow.commits == 1
 
 
 class FakeStays:

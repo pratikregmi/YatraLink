@@ -459,3 +459,97 @@
 .account-actions > button {
   flex: 1 1 140px;
 }
+
+/* ---------- /reset-password ---------- */
+
+.reset-password-form {
+  color-scheme: light;
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.reset-field {
+  display: grid;
+  gap: 6px;
+  color: var(--dark-blue, #063c68);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reset-field input,
+.reset-password-input {
+  min-height: 48px;
+  border: 1px solid #dfeaf1;
+  border-radius: 12px;
+  background: #f9fbfd;
+  color: var(--dark-blue, #063c68);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.reset-field > input {
+  padding: 0 14px;
+}
+
+.reset-password-input {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+
+.reset-password-input input {
+  min-width: 0;
+  min-height: 46px;
+  flex: 1;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.reset-field input:focus,
+.reset-password-input:focus-within {
+  border-color: var(--blue, #0877c7);
+  outline: 3px solid rgba(8, 119, 199, 0.14);
+}
+
+.reset-password-input input:focus {
+  outline: none;
+}
+
+.reset-password-form .auth-password-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: -4px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.reset-password-form .verify-primary-button {
+  justify-self: stretch;
+}
+
+.auth-forgot {
+  justify-self: end;
+  margin-top: -6px;
+}
+
+@media (max-width: 480px) {
+  .reset-password-form .auth-password-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reset-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { useAuth } from '../../lib/auth'
 
@@ -9,13 +9,14 @@ type ProtectedRouteProps = {
 
 export function ProtectedRoute({ children, navigate }: ProtectedRouteProps) {
   const { user, loading } = useAuth()
+  const signedOut = !loading && !user
 
-  if (loading) {
-    return null
-  }
+  // Redirect after rendering: navigating while rendering updates App mid-render.
+  useEffect(() => {
+    if (signedOut) navigate('/login')
+  }, [signedOut, navigate])
 
-  if (!user) {
-    navigate('/login')
+  if (loading || !user) {
     return null
   }
 

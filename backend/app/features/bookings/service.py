@@ -1,6 +1,7 @@
 """Booking lifecycle and ownership rules. Framework-free: everything comes in through ports."""
 
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from app.core.clock import to_utc_datetime, utc_now
@@ -8,6 +9,15 @@ from app.core.errors import ApplicationError
 from app.core.ports import Notifier, UnitOfWork
 from app.domain.models import Booking, BookingStatus, User, UserRole
 from app.features.bookings.ports import BookableProviders, Bookings, ProviderCalendar
+
+# Same limit as rentals and the booking form.
+MAX_BOOKING_DAYS = 60
+# Same horizon as guide date search.
+MAX_DAYS_AHEAD = 730
+
+
+def _utc_today() -> date:
+    return utc_now().date()
 
 
 class BookingService:
@@ -19,8 +29,10 @@ class BookingService:
         providers: BookableProviders,
         availability: ProviderCalendar,
         notifier: Notifier,
+        today: Callable[[], date] = _utc_today,
     ):
         self.uow = uow
+        self.today = today
         self.notifications = notifier
         self.bookings = bookings
         self.providers = providers
@@ -56,6 +68,13 @@ class BookingService:
     ) -> Booking:
         if start_date >= end_date:
             raise ApplicationError('Booking end must be after booking start', 400)
+        # One day of slack: a traveler west of UTC can still be on the previous calendar day.
+        if start_date.date() < self.today() - timedelta(days=1):
+            raise ApplicationError('Pick a first day from today onwards.', 400)
+        if (end_date.date() - start_date.date()).days > MAX_BOOKING_DAYS:
+            raise ApplicationError(f'Requests can cover up to {MAX_BOOKING_DAYS} days. Split longer trips into several requests.', 400)
+        if start_date.date() > self.today() + timedelta(days=MAX_DAYS_AHEAD):
+            raise ApplicationError('Pick dates within the next two years.', 400)
         provider = self.providers.get_by_id(provider_id, approved_only=True)
         if provider is None:
             raise ApplicationError('Approved provider not found', 404)

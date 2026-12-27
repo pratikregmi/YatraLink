@@ -35,6 +35,8 @@ import type { UserResponse } from './lib/api'
 import { useAuth } from './lib/auth'
 import { AccountPage } from './routes/AccountPage'
 import ProviderOnboarding from './routes/provider/Onboarding'
+import { NotFoundPage } from './routes/NotFoundPage'
+import { ResetPasswordPage } from './routes/ResetPasswordPage'
 import { VerifyEmailPage } from './routes/VerifyEmailPage'
 import './App.css'
 
@@ -84,7 +86,7 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits', '/messages', '/safety']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/reset-password', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits', '/messages', '/safety']
 const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/', '/messages/']
 
 function isLandingPath(pathname: string) {
@@ -287,6 +289,10 @@ function App() {
     return <VerifyEmailPage navigate={navigate} />
   }
 
+  if (path === '/reset-password') {
+    return <ResetPasswordPage navigate={navigate} />
+  }
+
   if (path === '/explore') {
     return <ExplorePage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
@@ -393,6 +399,10 @@ function App() {
 
   if (path === '/trips') {
     return loading ? null : <TripsPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path !== '/' && !isAuthPath(path)) {
+    return <NotFoundPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   return (

@@ -258,8 +258,20 @@ class EmailNotifier:
             logger.exception('Verification email delivery failed for user_id=%s', user.id)
 
     def password_reset(self, user, *, raw_token: str) -> None:
-        self.mailer.send(
+        hours = self.settings.password_reset_token_expire_hours
+        self._send(
             recipient=user.email,
-            subject='Reset your YatraOne password',
-            body=f'/api/v1/auth/password-reset/confirm?token={raw_token}',
+            content=notification_email(
+                full_name=user.full_name,
+                subject='Reset your YatraOne password',
+                headline='Choose a new password',
+                paragraphs=[
+                    'Someone asked to reset the password for your YatraOne account. If it was you, use the button below.',
+                    f'The link works once and stops working after {hours} hour{"" if hours == 1 else "s"}. '
+                    'Setting a new password signs you out on every device.',
+                    'If you didn’t ask for this, ignore this email. Your password stays the same.',
+                ],
+                button_label='Choose a new password',
+                link=self._link(f'/reset-password?token={raw_token}'),
+            ),
         )

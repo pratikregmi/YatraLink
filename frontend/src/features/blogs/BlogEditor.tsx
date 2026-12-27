@@ -222,7 +222,7 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
       <nav className="explore-breadcrumb" aria-label="Breadcrumb">
         <button type="button" onClick={() => navigate('/blogger')}>My stories</button>
         <span aria-hidden="true">/</span>
-        <span>{existing ? 'Edit story' : 'New story'}</span>
+        <span>{existing || postId ? 'Edit story' : 'New story'}</span>
       </nav>
 
       {blocked && (

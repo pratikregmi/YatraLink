@@ -1,5 +1,7 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 
 from app.adapters.http.api_router import router as api_router
 from app.features.auth.dependencies import require_admin
@@ -27,6 +29,14 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+
+@app.exception_handler(OverflowError)
+@app.exception_handler(DataError)
+def out_of_range(_request: Request, _error: Exception) -> JSONResponse:
+    """An id or date too large for the database or the calendar (SQLite raises OverflowError,
+    Postgres a DataError). It names nothing that exists, so answer like any bad input, not with a 500."""
+    return JSONResponse(status_code=422, content={'detail': 'A number or date in the request is out of range.'})
 
 
 @app.get(f'{settings.api_v1_prefix}/health')

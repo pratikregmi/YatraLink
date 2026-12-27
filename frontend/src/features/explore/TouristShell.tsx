@@ -9,17 +9,19 @@ type TouristShellProps = {
   navigate: (path: string) => void
   onRequireLogin: () => void
   active?: HeaderSection
+  /** 'paper' gives the page the warm guidebook background. */
+  tone?: 'default' | 'paper'
   children: ReactNode
 }
 
-export function TouristShell({ navigate, onRequireLogin, active = 'none', children }: TouristShellProps) {
+export function TouristShell({ navigate, onRequireLogin, active = 'none', tone = 'default', children }: TouristShellProps) {
   const go = (path: string) => {
     navigate(path)
     window.scrollTo({ top: 0 })
   }
 
   return (
-    <div className="tourist-shell">
+    <div className={tone === 'paper' ? 'tourist-shell tourist-shell--paper' : 'tourist-shell'}>
       <OfflineBanner />
       <SiteHeader navigate={navigate} active={active} onGetStarted={onRequireLogin} placement="sticky" />
 

@@ -128,7 +128,7 @@ export type AdminBlogPost = {
   excerpt: string
   destination_name: string | null
   place_name: string | null
-  author: { id: number; full_name: string } | null
+  author: { id: number; full_name: string; writer_type: 'storyteller' | 'traveler' | 'local_guide' } | null
   author_email: string | null
   author_status: BloggerStatus | null
   has_video: boolean
@@ -143,6 +143,17 @@ export type BlogAdminSummary = {
   published_posts: number
   hidden_posts: number
   guide_posts: number
+  waiting_posts: number
+}
+
+/** A traveler's or local guide's story waiting for an admin before it can go live. */
+export type StoryForReview = AdminBlogPost & {
+  status: 'pending'
+  body: string
+  media: Array<{ id: number; kind: 'image' | 'video'; url: string; caption: string | null; is_cover: boolean }>
+  submitted_at: string | null
+  /** True when this is an edit of a story that was live before. */
+  was_published_before: boolean
 }
 
 export async function getBlogSummary() {
@@ -159,6 +170,14 @@ export async function reviewBlogger(userId: number, status: BloggerStatus) {
 
 export async function listAdminBlogPosts() {
   return (await apiClient.get('/admin/blogs/posts')).data as AdminBlogPost[]
+}
+
+export async function listStoriesForReview() {
+  return (await apiClient.get('/admin/blogs/review')).data as StoryForReview[]
+}
+
+export async function reviewStory(postId: number, decision: 'approve' | 'reject', note: string | null) {
+  return (await apiClient.post(`/admin/blogs/posts/${postId}/review`, { decision, note })).data as AdminBlogPost
 }
 
 export async function setBlogPostHidden(postId: number, hidden: boolean) {

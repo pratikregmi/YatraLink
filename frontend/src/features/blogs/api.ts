@@ -1,8 +1,39 @@
 import { apiClient } from '../../lib/api'
 
 export type BlogPostKind = 'story' | 'guide'
-export type BlogPostStatus = 'draft' | 'published'
+export type BlogPostStatus = 'draft' | 'pending' | 'published' | 'rejected'
 export type BloggerStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+/** Who wrote a story. Describes the account type only, never verification. */
+export type WriterType = 'storyteller' | 'traveler' | 'local_guide'
+
+export const WRITER_LABEL: Record<WriterType, string> = {
+  storyteller: 'Storyteller',
+  traveler: 'Traveler',
+  local_guide: 'Local guide',
+}
+
+/** Travelers and local guides can write; an admin reviews each story before it goes live. */
+const REVIEWED_ROLES = ['TOURIST', 'LOCAL_GUIDE', 'PROVIDER']
+
+export function storyNeedsReview(role: string | undefined) {
+  return Boolean(role && REVIEWED_ROLES.includes(role))
+}
+
+export function canWriteStories(role: string | undefined) {
+  return role === 'BLOGGER' || storyNeedsReview(role)
+}
+
+const SENT_KEY = 'yatra-story-sent'
+
+export function saveSentNotice(title: string) {
+  window.sessionStorage.setItem(SENT_KEY, title)
+}
+
+export function takeSentNotice() {
+  const title = window.sessionStorage.getItem(SENT_KEY)
+  window.sessionStorage.removeItem(SENT_KEY)
+  return title
+}
 
 export type BlogMedia = {
   id: number
@@ -20,6 +51,7 @@ export type BlogAuthor = {
   full_name: string
   home_base: string | null
   bio: string | null
+  writer_type: WriterType
 }
 
 export type BlogPostSummary = {
@@ -53,6 +85,11 @@ export type MyBlogPost = BlogPostDetail & {
   is_hidden: boolean
   created_at: string
   updated_at: string
+  needs_review: boolean
+  submitted_at: string | null
+  reviewed_at: string | null
+  /** The admin's note when a story was sent back for changes. */
+  review_note: string | null
 }
 
 export type BloggerProfile = {
@@ -69,6 +106,7 @@ export type BloggerProfile = {
 export type PublicBlogger = {
   id: number
   full_name: string
+  writer_type: WriterType
   bio: string | null
   home_base: string | null
   joined_at: string

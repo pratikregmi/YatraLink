@@ -11,7 +11,11 @@ from app.domain.models import (
     BlogPostKind,
     BlogPostStatus,
     User,
+    UserRole,
 )
+
+# Travelers and local guides whose stories reach PUBLISHED only through admin review.
+REVIEWED_ROLES = (UserRole.TOURIST, UserRole.LOCAL_GUIDE, UserRole.PROVIDER)
 
 
 class BlogRepository:
@@ -57,16 +61,22 @@ class BlogRepository:
         )
 
     def _public_filter(self, query):
-        """Published, not hidden, and either a YatraOne guide or by an approved, active blogger."""
+        """Published, not hidden, and a YatraOne guide, a story by an approved, active storyteller,
+        or a reviewed story by an active traveler or local guide."""
         approved_authors = (
             select(BloggerProfile.user_id)
             .join(User, User.id == BloggerProfile.user_id)
             .where(BloggerProfile.status == BloggerStatus.APPROVED, User.is_active.is_(True))
         )
+        reviewed_authors = select(User.id).where(User.role.in_(REVIEWED_ROLES), User.is_active.is_(True))
         return query.where(
             BlogPost.status == BlogPostStatus.PUBLISHED,
             BlogPost.is_hidden.is_(False),
-            or_(BlogPost.kind == BlogPostKind.GUIDE, BlogPost.author_user_id.in_(approved_authors)),
+            or_(
+                BlogPost.kind == BlogPostKind.GUIDE,
+                BlogPost.author_user_id.in_(approved_authors),
+                BlogPost.author_user_id.in_(reviewed_authors),
+            ),
         )
 
     def list_public(
@@ -126,12 +136,22 @@ class BlogRepository:
         query = query.order_by(BlogPost.published_at.desc(), BlogPost.id.desc())
         return list(self.db.scalars(self._with_relations(query)).unique())
 
+    def count_waiting(self, user_id: int) -> int:
+        return self.db.scalar(
+            select(func.count()).where(BlogPost.author_user_id == user_id, BlogPost.status == BlogPostStatus.PENDING),
+        ) or 0
+
+    def list_waiting(self) -> list[BlogPost]:
+        query = select(BlogPost).where(BlogPost.status == BlogPostStatus.PENDING).order_by(BlogPost.submitted_at, BlogPost.id)
+        return list(self.db.scalars(self._with_relations(query)).unique())
+
     def post_summary_counts(self) -> dict[str, int]:
         published = BlogPost.status == BlogPostStatus.PUBLISHED
         return {
             'published_posts': self.db.scalar(select(func.count()).where(published, BlogPost.is_hidden.is_(False))) or 0,
             'hidden_posts': self.db.scalar(select(func.count()).where(published, BlogPost.is_hidden.is_(True))) or 0,
             'guide_posts': self.db.scalar(select(func.count()).where(published, BlogPost.kind == BlogPostKind.GUIDE)) or 0,
+            'waiting_posts': self.db.scalar(select(func.count()).where(BlogPost.status == BlogPostStatus.PENDING)) or 0,
         }
 
     # ---------- media ----------

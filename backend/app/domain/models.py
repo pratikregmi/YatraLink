@@ -65,7 +65,11 @@ class BlogPostKind(str, Enum):
 
 class BlogPostStatus(str, Enum):
     DRAFT = 'draft'
+    # A traveler's or local guide's story waiting for an admin to review it.
+    PENDING = 'pending'
     PUBLISHED = 'published'
+    # Sent back by an admin with a note; the author can edit and send it again.
+    REJECTED = 'rejected'
 
 
 class BlogMediaKind(str, Enum):
@@ -463,6 +467,10 @@ class BlogPost(Base):
     # Bundled, credited photos (frontend asset keys), comma-separated, cover first.
     photo_assets = Column(String(500), nullable=False, default='')
     published_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    # Review of stories by travelers and local guides (storytellers publish directly).
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    review_note = Column(Text, nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,

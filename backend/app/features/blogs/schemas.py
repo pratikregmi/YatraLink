@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -21,6 +22,8 @@ class BlogAuthorResponse(BaseModel):
     full_name: str
     home_base: str | None
     bio: str | None
+    # Who is writing: 'storyteller', 'traveler' or 'local_guide'. Says nothing about verification.
+    writer_type: str
 
 
 class BlogPostSummaryResponse(BaseModel):
@@ -53,6 +56,10 @@ class MyBlogPostResponse(BlogPostDetailResponse):
     is_hidden: bool
     created_at: datetime
     updated_at: datetime
+    needs_review: bool
+    submitted_at: datetime | None
+    reviewed_at: datetime | None
+    review_note: str | None
 
 
 class AdminBlogPostResponse(BlogPostSummaryResponse):
@@ -60,6 +67,13 @@ class AdminBlogPostResponse(BlogPostSummaryResponse):
     is_hidden: bool
     author_email: str | None
     author_status: BloggerStatus | None
+
+
+class ReviewBlogPostResponse(AdminBlogPostResponse):
+    body: str
+    media: list[BlogMediaResponse]
+    submitted_at: datetime | None
+    was_published_before: bool
 
 
 class BlogListResponse(BaseModel):
@@ -89,6 +103,7 @@ class AdminBloggerResponse(BloggerProfileResponse):
 class PublicBloggerResponse(BaseModel):
     id: int
     full_name: str
+    writer_type: str
     bio: str | None
     home_base: str | None
     joined_at: datetime
@@ -135,8 +150,14 @@ class PostVisibilityRequest(BaseModel):
     hidden: bool
 
 
+class StoryReviewRequest(BaseModel):
+    decision: Literal['approve', 'reject']
+    note: str | None = Field(default=None, max_length=500)
+
+
 class BlogAdminSummaryResponse(BaseModel):
     bloggers_by_status: dict[str, int]
     published_posts: int
     hidden_posts: int
     guide_posts: int
+    waiting_posts: int

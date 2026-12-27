@@ -10,9 +10,10 @@ from app.features.blogs.schemas import (
     BlogPostDetailResponse,
     BlogPostSummaryResponse,
     MyBlogPostResponse,
+    ReviewBlogPostResponse,
 )
 from app.features.explore.catalog import DESTINATIONS_BY_SLUG
-from app.domain.models import BloggerProfile, BlogMedia, BlogMediaKind, BlogPost, BlogPostStatus
+from app.domain.models import BloggerProfile, BlogMedia, BlogMediaKind, BlogPost, BlogPostStatus, User, UserRole
 
 SAMPLE_EMAIL_DOMAIN = '@example.com'
 
@@ -42,6 +43,15 @@ def _names(post: BlogPost) -> tuple[str | None, str | None]:
     return destination.name, place.name if place else None
 
 
+def writer_type(user: User) -> str:
+    """Plain description of who wrote a story. Not a trust or verification label."""
+    if user.role == UserRole.TOURIST:
+        return 'traveler'
+    if user.role in (UserRole.LOCAL_GUIDE, UserRole.PROVIDER):
+        return 'local_guide'
+    return 'storyteller'
+
+
 def _author(post: BlogPost) -> BlogAuthorResponse | None:
     if post.author is None:
         return None
@@ -51,6 +61,7 @@ def _author(post: BlogPost) -> BlogAuthorResponse | None:
         full_name=post.author.full_name,
         home_base=profile.home_base if profile else None,
         bio=profile.bio if profile else None,
+        writer_type=writer_type(post.author),
     )
 
 
@@ -103,6 +114,10 @@ def my_post(post: BlogPost) -> MyBlogPostResponse:
         is_hidden=post.is_hidden,
         created_at=post.created_at,
         updated_at=post.updated_at,
+        needs_review=post.author is not None and writer_type(post.author) != 'storyteller',
+        submitted_at=post.submitted_at,
+        reviewed_at=post.reviewed_at,
+        review_note=post.review_note,
     )
 
 
@@ -114,6 +129,16 @@ def admin_post(post: BlogPost) -> AdminBlogPostResponse:
         is_hidden=post.is_hidden,
         author_email=post.author.email if post.author is not None else None,
         author_status=profile.status if profile else None,
+    )
+
+
+def review_post(post: BlogPost) -> ReviewBlogPostResponse:
+    return ReviewBlogPostResponse(
+        **admin_post(post).model_dump(),
+        body=post.body,
+        media=[media_response(item) for item in post.media],
+        submitted_at=post.submitted_at,
+        was_published_before=post.published_at is not None,
     )
 
 

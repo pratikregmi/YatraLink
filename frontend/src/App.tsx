@@ -369,7 +369,7 @@ function App() {
   }
 
   if (path === '/blogger') {
-    return loading ? null : <BloggerDashboard navigate={navigate} onRequireLogin={() => navigate('/storyteller/login')} />
+    return loading ? null : <BloggerDashboard navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/blogger/new' || blogEditRoute) {
@@ -378,7 +378,7 @@ function App() {
         key={blogEditRoute?.[1] ?? 'new'}
         postId={blogEditRoute ? Number(blogEditRoute[1]) : null}
         navigate={navigate}
-        onRequireLogin={() => navigate('/storyteller/login')}
+        onRequireLogin={requireTravelerLogin}
       />
     )
   }

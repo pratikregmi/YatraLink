@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { TouristShell } from '../explore/TouristShell'
-import { getBlogAuthor, type PublicBlogger } from './api'
+import { getBlogAuthor, WRITER_LABEL, type PublicBlogger } from './api'
 import { BlogCard, BlogCardSkeletons } from './BlogCard'
 import { initials, storyDate } from './media'
 import './blogs.css'
@@ -63,11 +63,11 @@ export function BlogAuthorPage({ userId, navigate, onRequireLogin }: BlogAuthorP
           <section className="blog-author-hero">
             <span className="blog-author-avatar blog-author-avatar--large" aria-hidden="true">{initials(author.full_name)}</span>
             <div>
-              <span className="explore-eyebrow">Storyteller</span>
+              <span className="explore-eyebrow">{WRITER_LABEL[author.writer_type]}</span>
               <h1>{author.full_name}</h1>
               <p className="blog-author-meta">
                 {author.home_base && <span>{author.home_base}</span>}
-                <span>Sharing stories since {storyDate(author.joined_at)}</span>
+                <span>On YatraOne since {storyDate(author.joined_at)}</span>
                 <span>{author.posts.length} {author.posts.length === 1 ? 'story' : 'stories'}</span>
               </p>
               {author.bio && <p className="blog-author-bio">{author.bio}</p>}

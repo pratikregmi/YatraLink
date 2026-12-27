@@ -145,6 +145,9 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
               <button type="button" className="tourist-link-button" onClick={() => navigate('/messages')}>
                 💬 Messages{unread ? ` (${unread} new)` : ''}
               </button>
+              <button type="button" className="tourist-link-button" onClick={() => navigate('/blogger')}>
+                ✍️ My stories
+              </button>
               {profile.status === 'approved' && (
                 <button type="button" className="tourist-link-button" onClick={() => navigate(`/guides/${profile.id}`)}>
                   View public profile →

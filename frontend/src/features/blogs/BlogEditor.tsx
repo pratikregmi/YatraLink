@@ -5,10 +5,13 @@ import { useAuth } from '../../lib/auth'
 import { getDestination, listDestinations, type DestinationSummary, type Place } from '../explore/api'
 import { TouristShell } from '../explore/TouristShell'
 import {
+  canWriteStories,
   createMyPost,
   deleteMedia,
   getMyBloggerProfile,
   getMyPost,
+  saveSentNotice,
+  storyNeedsReview,
   updateMyPost,
   uploadMedia,
   type BlogMedia,
@@ -64,19 +67,23 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
   const [error, setError] = useState('')
   const [touched, setTouched] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-  const isBlogger = user?.role === 'BLOGGER'
+  const canWrite = canWriteStories(user?.role)
+  // Travelers and local guides send stories to an admin; storytellers publish directly.
+  const reviewed = storyNeedsReview(user?.role)
 
   useEffect(() => {
     document.title = `${postId ? 'Edit story' : 'Write a story'} · YatraOne`
-    if (!isBlogger) return
+    if (!canWrite) return
     let active = true
     listDestinations().then((data) => active && setDestinations(data)).catch(() => undefined)
     const load = async () => {
       try {
-        const profile = await getMyBloggerProfile()
-        if (profile.status !== 'approved') {
-          if (active) setBlocked('Your storyteller account needs admin approval before you can write.')
-          return
+        if (!reviewed) {
+          const profile = await getMyBloggerProfile()
+          if (profile.status !== 'approved') {
+            if (active) setBlocked('Your storyteller account needs admin approval before you can write.')
+            return
+          }
         }
         if (postId) {
           const post = await getMyPost(postId)
@@ -101,7 +108,7 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
     return () => {
       active = false
     }
-  }, [postId, isBlogger])
+  }, [postId, canWrite, reviewed])
 
   useEffect(() => {
     if (!destination) return
@@ -117,14 +124,16 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
   // Places belong to the selected destination; ignore a list fetched for an earlier choice.
   const places = placeList.destination === destination ? placeList.places : []
 
-  if (!user || !isBlogger) {
+  if (!user || !canWrite) {
     return (
       <TouristShell navigate={navigate} onRequireLogin={onRequireLogin} active="blogger">
         <div className="explore-empty explore-empty--page">
-          <strong>Log in as a storyteller to write</strong>
-          <button type="button" className="tourist-primary" onClick={() => navigate(user ? '/blogs' : '/storyteller/login')}>
-            {user ? 'Read stories' : 'Log in as Storyteller'}
-          </button>
+          <strong>{user ? 'Stories are written from traveler, local guide or storyteller accounts' : 'Log in to write a story'}</strong>
+          {user ? (
+            <button type="button" className="tourist-primary" onClick={() => navigate('/blogs')}>Read stories</button>
+          ) : (
+            <button type="button" className="tourist-primary" onClick={onRequireLogin}>Log in</button>
+          )}
         </div>
       </TouristShell>
     )
@@ -205,7 +214,8 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
     }
     try {
       const saved = existing ? await updateMyPost(existing.id, payload) : await createMyPost(payload)
-      navigate(publish ? `/blogs/${saved.slug}` : '/blogger')
+      if (publish && saved.status === 'pending') saveSentNotice(saved.title)
+      navigate(publish && saved.status === 'published' ? `/blogs/${saved.slug}` : '/blogger')
       window.scrollTo({ top: 0 })
     } catch (saveError) {
       setError(getApiErrorMessage(saveError, 'Could not save your story.'))
@@ -214,6 +224,27 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
   }
 
   const isPublished = existing?.status === 'published'
+  const isWaiting = existing?.status === 'pending'
+  const sentBack = existing?.status === 'rejected'
+  const publishCopy = reviewed
+    ? {
+        title: isWaiting ? 'Waiting for review' : sentBack ? 'Changes needed' : isPublished ? 'Published' : 'Ready to share?',
+        text: isWaiting
+          ? 'An admin is reading this story. You can still change it; saving sends the newest version.'
+          : isPublished
+            ? 'Changes are reviewed again. Your story comes down while the admin reads the new version.'
+            : 'An admin reads every story before it goes live. You’ll get an email when it’s published or if it needs changes.',
+        primary: isWaiting ? 'Send updated version' : isPublished || sentBack ? 'Send changes for review' : 'Send for review',
+        secondary: isWaiting ? 'Withdraw (save as draft)' : isPublished ? 'Unpublish (save as draft)' : 'Save draft',
+      }
+    : {
+        title: isPublished ? 'Published' : 'Ready to share?',
+        text: isPublished
+          ? 'Changes go live as soon as you update. Unpublish to take the story down.'
+          : 'Save a draft to keep working, or publish to share it with everyone.',
+        primary: isPublished ? 'Update story' : 'Publish story',
+        secondary: isPublished ? 'Unpublish (save as draft)' : 'Save draft',
+      }
   const images = media.filter((item) => item.kind === 'image')
   const effectiveCover = coverId ?? images[0]?.id ?? null
 
@@ -385,18 +416,20 @@ export function BlogEditor({ postId, navigate, onRequireLogin }: BlogEditorProps
             </section>
 
             <section className="editor-card editor-publish">
-              <h2>{isPublished ? 'Published' : 'Ready to share?'}</h2>
-              <p className="editor-muted">
-                {isPublished
-                  ? 'Changes go live as soon as you update. Unpublish to take the story down.'
-                  : 'Save a draft to keep working, or publish to share it with everyone.'}
-              </p>
+              <h2>{publishCopy.title}</h2>
+              {sentBack && existing?.review_note && (
+                <div className="story-review-note" role="note">
+                  <span>Note from the reviewer</span>
+                  <p>{existing.review_note}</p>
+                </div>
+              )}
+              <p className="editor-muted">{publishCopy.text}</p>
               {error && <p className="explore-error" role="alert">{error}</p>}
               <button type="button" className="tourist-primary tourist-primary--block" disabled={Boolean(saving)} onClick={() => void save(true)}>
-                {saving === 'publish' ? 'Saving…' : isPublished ? 'Update story' : 'Publish story'}
+                {saving === 'publish' ? 'Saving…' : publishCopy.primary}
               </button>
               <button type="button" className="tourist-secondary editor-secondary" disabled={Boolean(saving)} onClick={() => void save(false)}>
-                {saving === 'draft' ? 'Saving…' : isPublished ? 'Unpublish (save as draft)' : 'Save draft'}
+                {saving === 'draft' ? 'Saving…' : publishCopy.secondary}
               </button>
             </section>
           </aside>

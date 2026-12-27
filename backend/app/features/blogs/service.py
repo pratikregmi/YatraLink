@@ -25,6 +25,11 @@ from app.domain.models import (
 
 MAX_MEDIA_PER_POST = 20
 MAX_UNATTACHED_MEDIA = 30
+# Travelers and local guides can write too; their stories wait for an admin before they go live.
+REVIEWED_ROLES = (UserRole.TOURIST, UserRole.LOCAL_GUIDE, UserRole.PROVIDER)
+# Keeps one account from flooding the review queue.
+MAX_WAITING_PER_AUTHOR = 5
+MAX_REVIEW_NOTE = 500
 
 
 def slugify(text: str) -> str:
@@ -57,6 +62,48 @@ class BlogService:
         self.repo = store
         self.files = files
         self.notifications = notifier
+
+    # ---------- who can write ----------
+
+    @staticmethod
+    def needs_review(user: User) -> bool:
+        return user.role in REVIEWED_ROLES
+
+    def check_writer(self, user: User) -> None:
+        """Storytellers need an approved profile; travelers and local guides can always write,
+        and their stories are reviewed instead."""
+        if user.role == UserRole.BLOGGER:
+            self.approved_profile_for(user)
+            return
+        if not self.needs_review(user):
+            raise ApplicationError('Stories are written from traveler, local guide or storyteller accounts.', 403)
+
+    def _check_author(self, user: User) -> None:
+        """Reading your own stories: any account that can write, approved or not."""
+        if user.role == UserRole.BLOGGER:
+            self.profile_for(user)
+        elif not self.needs_review(user):
+            raise ApplicationError('Stories are written from traveler, local guide or storyteller accounts.', 403)
+
+    def _apply_publish(self, user: User, post: BlogPost, publish: bool) -> None:
+        """Storytellers publish straight away. Everyone else sends the story for review, and an
+        edit to a live story goes back for review too, so nothing unreviewed is ever shown."""
+        now = datetime.now(timezone.utc)
+        if not publish:
+            post.status = BlogPostStatus.DRAFT
+            return
+        if not self.needs_review(user):
+            if post.status != BlogPostStatus.PUBLISHED:
+                post.status = BlogPostStatus.PUBLISHED
+                post.published_at = post.published_at or now
+            return
+        if post.status != BlogPostStatus.PENDING and self.repo.count_waiting(user.id) >= MAX_WAITING_PER_AUTHOR:
+            raise ApplicationError(
+                f'You already have {MAX_WAITING_PER_AUTHOR} stories waiting for review. Save this one as a draft for now.', 429,
+            )
+        post.status = BlogPostStatus.PENDING
+        post.submitted_at = now
+        post.review_note = None
 
     # ---------- blogger access ----------
 
@@ -93,7 +140,7 @@ class BlogService:
     # ---------- media ----------
 
     def upload_media(self, user: User, stream: BinaryIO, caption: str | None) -> BlogMedia:
-        self.approved_profile_for(user)
+        self.check_writer(user)
         if len(self.repo.unattached_media(user.id)) >= MAX_UNATTACHED_MEDIA:
             raise ApplicationError('Attach or remove some of your uploads before adding more.', 429)
         stored = self.files.save_upload(stream)
@@ -174,9 +221,8 @@ class BlogService:
         return removed_names
 
     def create_post(self, user: User, payload: PostDraft) -> BlogPost:
-        self.approved_profile_for(user)
+        self.check_writer(user)
         self._validate_location(payload.destination_slug, payload.place_slug)
-        now = datetime.now(timezone.utc)
         post = BlogPost(
             slug=self._unique_slug(payload.title),
             kind=BlogPostKind.STORY,
@@ -186,12 +232,13 @@ class BlogService:
             destination_slug=payload.destination_slug,
             place_slug=payload.place_slug,
             author_user_id=user.id,
-            status=BlogPostStatus.PUBLISHED if payload.publish else BlogPostStatus.DRAFT,
+            status=BlogPostStatus.DRAFT,
             is_hidden=False,
             is_sample=False,
             photo_assets='',
-            published_at=now if payload.publish else None,
+            published_at=None,
         )
+        self._apply_publish(user, post, payload.publish)
         self.uow.add(post)
         self.uow.flush()
         self._attach_media(user, post, payload.media_ids, payload.cover_media_id)
@@ -205,7 +252,7 @@ class BlogService:
         return post
 
     def update_post(self, user: User, post_id: int, payload: PostDraft) -> BlogPost:
-        self.approved_profile_for(user)
+        self.check_writer(user)
         post = self._own_post(user, post_id)
         self._validate_location(payload.destination_slug, payload.place_slug)
         post.title = payload.title
@@ -213,11 +260,7 @@ class BlogService:
         post.excerpt = payload.excerpt or make_excerpt(payload.body)
         post.destination_slug = payload.destination_slug
         post.place_slug = payload.place_slug
-        if payload.publish and post.status != BlogPostStatus.PUBLISHED:
-            post.status = BlogPostStatus.PUBLISHED
-            post.published_at = post.published_at or datetime.now(timezone.utc)
-        elif not payload.publish:
-            post.status = BlogPostStatus.DRAFT
+        self._apply_publish(user, post, payload.publish)
         removed = self._attach_media(user, post, payload.media_ids, payload.cover_media_id)
         self.uow.commit()
         for storage_name in removed:
@@ -236,11 +279,11 @@ class BlogService:
             self.files.delete_file(storage_name)
 
     def my_posts(self, user: User) -> list[BlogPost]:
-        self.profile_for(user)
+        self._check_author(user)
         return self.repo.list_for_author(user.id)
 
     def my_post(self, user: User, post_id: int) -> BlogPost:
-        self.profile_for(user)
+        self._check_author(user)
         return self._own_post(user, post_id)
 
     # ---------- public ----------
@@ -251,12 +294,19 @@ class BlogService:
             raise ApplicationError('Story not found', 404)
         return post
 
-    def public_author(self, user_id: int) -> tuple[BloggerProfile, list[BlogPost]]:
+    def public_author(self, user_id: int) -> tuple[User, BloggerProfile | None, list[BlogPost]]:
+        """A writer's public page: approved storytellers, and travelers or local guides with at
+        least one reviewed, published story."""
         profile = self.repo.profile_for_user(user_id)
-        if profile is None or profile.status != BloggerStatus.APPROVED or not profile.user.is_active:
-            raise ApplicationError('Storyteller not found', 404)
+        if profile is not None:
+            if profile.status != BloggerStatus.APPROVED or not profile.user.is_active:
+                raise ApplicationError('Storyteller not found', 404)
+            posts, _ = self.repo.list_public(author_user_id=user_id, limit=100)
+            return profile.user, profile, posts
         posts, _ = self.repo.list_public(author_user_id=user_id, limit=100)
-        return profile, posts
+        if not posts:
+            raise ApplicationError('Storyteller not found', 404)
+        return posts[0].author, None, posts
 
     def list_public(
         self,
@@ -273,6 +323,34 @@ class BlogService:
 
     def admin_summary(self) -> dict[str, object]:
         return {'bloggers_by_status': self.repo.profile_counts(), **self.repo.post_summary_counts()}
+
+    def review_queue(self) -> list[BlogPost]:
+        """Stories from travelers and local guides waiting for review, oldest first."""
+        return self.repo.list_waiting()
+
+    def review_post(self, admin: User, post_id: int, *, approve: bool, note: str | None) -> BlogPost:
+        post = self.repo.get_post(post_id)
+        if post is None or post.status != BlogPostStatus.PENDING:
+            raise ApplicationError('This story is not waiting for review. It may have been edited or reviewed already.', 409)
+        note = (note or '').strip() or None
+        if note and len(note) > MAX_REVIEW_NOTE:
+            raise ApplicationError(f'Keep the note under {MAX_REVIEW_NOTE} characters.', 422)
+        now = datetime.now(timezone.utc)
+        if approve:
+            post.status = BlogPostStatus.PUBLISHED
+            # A re-approved edit keeps its first publication date.
+            post.published_at = post.published_at or now
+            post.review_note = None
+        else:
+            if not note:
+                raise ApplicationError('Tell the writer what to change before sending the story back.', 422)
+            post.status = BlogPostStatus.REJECTED
+            post.review_note = note
+        post.reviewed_at = now
+        self.uow.commit()
+        post = self.repo.get_post(post_id)
+        self.notifications.story_reviewed(post, approved=approve, note=note)
+        return post
 
     def admin_bloggers(self, status: BloggerStatus | None = None) -> list[tuple[BloggerProfile, dict[str, int]]]:
         profiles = self.repo.list_profiles(status)

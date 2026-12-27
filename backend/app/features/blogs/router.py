@@ -20,6 +20,8 @@ from app.features.blogs.schemas import (
     MyBlogPostResponse,
     PostVisibilityRequest,
     PublicBloggerResponse,
+    ReviewBlogPostResponse,
+    StoryReviewRequest,
 )
 from app.features.blogs.service import BlogService
 from app.features.blogs.wiring import get_blog_service
@@ -66,15 +68,16 @@ def get_post(slug: str, service: BlogService = Depends(get_blog_service)) -> Blo
 @router.get('/authors/{user_id}', response_model=PublicBloggerResponse)
 def get_author(user_id: int, service: BlogService = Depends(get_blog_service)) -> PublicBloggerResponse:
     try:
-        profile, posts = service.public_author(user_id)
+        user, profile, posts = service.public_author(user_id)
     except ApplicationError as error:
         raise _fail(error) from error
     return PublicBloggerResponse(
-        id=profile.user_id,
-        full_name=profile.full_name,
-        bio=profile.bio,
-        home_base=profile.home_base,
-        joined_at=profile.created_at,
+        id=user.id,
+        full_name=user.full_name,
+        writer_type=presenters.writer_type(user),
+        bio=profile.bio if profile else None,
+        home_base=profile.home_base if profile else None,
+        joined_at=profile.created_at if profile else user.created_at,
         posts=[presenters.post_summary(post) for post in posts],
     )
 
@@ -283,3 +286,25 @@ def admin_set_visibility(
         return presenters.admin_post(service.set_post_hidden(post_id, payload.hidden))
     except ApplicationError as error:
         raise _fail(error) from error
+
+
+@admin_router.get('/review', response_model=list[ReviewBlogPostResponse])
+def admin_review_queue(
+    _: User = Depends(require_admin),
+    service: BlogService = Depends(get_blog_service),
+) -> list[ReviewBlogPostResponse]:
+    return [presenters.review_post(post) for post in service.review_queue()]
+
+
+@admin_router.post('/posts/{post_id}/review', response_model=AdminBlogPostResponse)
+def admin_review_post(
+    post_id: int,
+    payload: StoryReviewRequest,
+    current_admin: User = Depends(require_admin),
+    service: BlogService = Depends(get_blog_service),
+) -> AdminBlogPostResponse:
+    try:
+        post = service.review_post(current_admin, post_id, approve=payload.decision == 'approve', note=payload.note)
+    except ApplicationError as error:
+        raise _fail(error) from error
+    return presenters.admin_post(post)

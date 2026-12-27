@@ -74,9 +74,12 @@ def test_pending_blogger_cannot_write_or_upload() -> None:
 
 def test_other_roles_cannot_use_blogger_endpoints() -> None:
     headers, _ = session('tourist', 'Just Traveling')
-    assert client.get('/api/v1/blogs/me/posts', headers=headers).status_code == 403
-    assert client.post('/api/v1/blogs/me/posts', json=story(), headers=headers).status_code == 403
+    # Travelers can write stories (see test_story_review.py) but have no storyteller profile.
+    assert client.get('/api/v1/blogs/me/profile', headers=headers).status_code == 403
     assert client.get('/api/v1/admin/blogs/bloggers', headers=headers).status_code == 403
+    admin = admin_headers()
+    assert client.get('/api/v1/blogs/me/posts', headers=admin).status_code == 403
+    assert client.post('/api/v1/blogs/me/posts', json=story(), headers=admin).status_code == 403
 
 
 def test_approval_emails_the_blogger() -> None:

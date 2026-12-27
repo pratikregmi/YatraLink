@@ -26,12 +26,14 @@ function linksFor(role: string): MenuLink[] {
     return [
       { label: 'Guide dashboard', path: '/guide' },
       { label: 'Messages', path: '/messages' },
+      { label: 'My stories', path: '/blogger' },
       { label: 'Account settings', path: '/account' },
     ]
   }
   return [
     { label: 'My trips', path: '/trips' },
     { label: 'Messages', path: '/messages' },
+    { label: 'My stories', path: '/blogger' },
     { label: 'My account', path: '/account' },
   ]
 }

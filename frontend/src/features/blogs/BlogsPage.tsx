@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { listDestinations, type DestinationSummary } from '../explore/api'
 import { TouristShell } from '../explore/TouristShell'
-import { listBlogPosts, PAGE_SIZE, type BlogPostKind, type BlogPostSummary } from './api'
+import { canWriteStories, listBlogPosts, PAGE_SIZE, type BlogPostKind, type BlogPostSummary } from './api'
 import { BlogCard, BlogCardSkeletons } from './BlogCard'
 import './blogs.css'
 
@@ -42,12 +42,12 @@ function writeFilters(filters: Filters) {
 
 export function ShareStoryButton({ navigate, className = 'tourist-primary' }: { navigate: (path: string) => void; className?: string }) {
   const { user } = useAuth()
-  if (user && user.role !== 'BLOGGER') return null
+  if (user && !canWriteStories(user.role)) return null
   return (
     <button
       type="button"
       className={className}
-      onClick={() => navigate(user ? '/blogger/new' : '/storyteller/signup')}
+      onClick={() => navigate(user ? '/blogger/new' : '/blogger')}
     >
       {user ? 'Write a story' : 'Share your story'}
     </button>
@@ -185,7 +185,7 @@ export function BlogsPage({ navigate, onRequireLogin }: BlogsPageProps) {
           <p>
             {hasFilters
               ? 'Try another destination or clear the search.'
-              : 'Storytellers are joining YatraOne. Be one of the first to share your trip.'}
+              : 'Travelers, local guides and storytellers can share their trips here. Be one of the first.'}
           </p>
           {hasFilters ? (
             <button

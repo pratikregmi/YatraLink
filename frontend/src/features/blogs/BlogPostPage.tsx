@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { TouristShell } from '../explore/TouristShell'
-import { getBlogPost, listBlogPosts, type BlogPostDetail, type BlogPostSummary } from './api'
+import { getBlogPost, listBlogPosts, WRITER_LABEL, type BlogPostDetail, type BlogPostSummary } from './api'
 import { BlogBody } from './BlogBody'
 import { summaryRepeatsBody } from './body'
 import { RideDialog } from '../rides/RideDialog'
@@ -145,7 +145,7 @@ export function BlogPostPage({ slug, navigate, onRequireLogin }: BlogPostPagePro
                   <div>
                     <span className="blog-aside-label">Written by</span>
                     <strong>{post.author.full_name}</strong>
-                    {post.author.home_base && <small>{post.author.home_base}</small>}
+                    <small>{WRITER_LABEL[post.author.writer_type]}{post.author.home_base ? ` · ${post.author.home_base}` : ''}</small>
                   </div>
                   {post.author.bio && <p>{post.author.bio}</p>}
                   <button type="button" className="tourist-link-button" onClick={() => go(`/blogs/authors/${post.author!.id}`)}>

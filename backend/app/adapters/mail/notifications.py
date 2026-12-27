@@ -231,6 +231,33 @@ class EmailNotifier:
             ),
         )
 
+    def story_reviewed(self, post, *, approved: bool, note: str | None) -> None:
+        writer = post.author
+        if writer is None or not writer.is_active:
+            return
+        if approved:
+            headline = 'Your story is published'
+            paragraphs = [f'“{post.title}” has been reviewed and is now live on YatraOne. Thank you for sharing your trip.']
+            label, link = 'Read your story', self._link(f'/blogs/{post.slug}')
+        else:
+            headline = 'Your story needs a few changes'
+            paragraphs = [f'“{post.title}” was reviewed but isn’t published yet.']
+            if note:
+                paragraphs.append(f'Note from the reviewer: “{note}”')
+            paragraphs.append('Edit the story and send it for review again when you’re ready.')
+            label, link = 'Edit your story', self._link(f'/blogger/posts/{post.id}')
+        self._send(
+            recipient=writer.email,
+            content=notification_email(
+                full_name=writer.full_name,
+                subject=f'{headline} · YatraOne',
+                headline=headline,
+                paragraphs=paragraphs,
+                button_label=label,
+                link=link,
+            ),
+        )
+
     def message_received(self, conversation, *, sender, recipient, preview: str) -> None:
         if recipient is None or not recipient.is_active:
             return

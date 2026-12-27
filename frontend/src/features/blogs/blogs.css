@@ -1291,3 +1291,150 @@
   margin-top: 8px;
   cursor: pointer;
 }
+
+/* ---------- stories reviewed by an admin ---------- */
+
+.story-review-note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #c2410c;
+  border-radius: 0 10px 10px 0;
+  background: #fff4ec;
+  color: #7c2d12;
+}
+
+.story-review-note span {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.story-review-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.editor-publish .story-review-note {
+  margin: 0 0 12px;
+}
+
+.story-steps ol {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.story-steps li {
+  position: relative;
+  padding-left: 40px;
+  counter-increment: step;
+}
+
+.story-steps li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #063c68;
+  border-radius: 50%;
+  color: #063c68;
+  content: counter(step);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.story-steps li strong {
+  display: block;
+  color: #063c68;
+  font-size: 14.5px;
+}
+
+.story-steps li p {
+  margin: 2px 0 0;
+  color: var(--muted, #6c8192);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.blogger-post-row .story-review-note {
+  max-width: 560px;
+}
+
+.story-review-body {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 4px 18px;
+  border: 1px solid var(--border, #e4ebf0);
+  border-radius: 12px;
+  background: #fbfcfd;
+}
+
+.story-review-body .blog-body {
+  font-size: 15px;
+}
+
+.story-review-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-review-media img,
+.story-review-media video {
+  display: block;
+  width: 100%;
+  height: 96px;
+  border-radius: 10px;
+  background: #eef3f7;
+  object-fit: cover;
+}
+
+.story-review-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #063c68;
+}
+
+.story-review-field textarea {
+  color-scheme: light;
+  width: 100%;
+  background: #fff;
+  color: #1d2b36;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d3dee6);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.story-review-field small {
+  color: var(--muted, #6c8192);
+  font-weight: 400;
+}
+
+.story-review-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f1fbf6;
+  color: #17683f;
+  font-size: 14px;
+  font-weight: 600;
+}

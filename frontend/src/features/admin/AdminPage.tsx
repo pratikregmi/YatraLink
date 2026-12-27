@@ -151,6 +151,8 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
   const pendingGuides = overview ? count(overview.providers_by_status, 'pending') : 0
   const pendingStorytellers = blogSummary ? count(blogSummary.bloggers_by_status, 'pending') : 0
+  const waitingStories = blogSummary?.waiting_posts ?? 0
+  const storiesWaiting = pendingStorytellers + waitingStories
   const openRentals = overview ? count(overview.rentals_by_status, 'requested') + count(overview.rentals_by_status, 'accepted') : 0
 
   return (
@@ -220,6 +222,10 @@ export function AdminPage({ navigate }: AdminPageProps) {
                 <span>storytellers waiting for approval</span>
               </div>
               <div>
+                <strong>{waitingStories}</strong>
+                <span>stories waiting for review</span>
+              </div>
+              <div>
                 <strong>{blogSummary.published_posts}</strong>
                 <span>public stories ({blogSummary.hidden_posts} hidden)</span>
               </div>
@@ -236,7 +242,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
             ['bookings', 'Bookings'],
             ['rentals', `Rentals${openRentals ? ` (${openRentals} open)` : ''}`],
             ['reviews', 'Reviews'],
-            ['stories', `Stories${pendingStorytellers ? ` (${pendingStorytellers} waiting)` : ''}`],
+            ['stories', `Stories${storiesWaiting ? ` (${storiesWaiting} waiting)` : ''}`],
             ['comments', 'Comments'],
             ['messages', 'Reported messages'],
             ['activity', 'Activity'],

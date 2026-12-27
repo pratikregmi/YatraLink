@@ -181,3 +181,42 @@ export async function stopSharingPlan(id: number) {
 export async function getSharedPlan(token: string) {
   return (await apiClient.get(`/plans/shared/${encodeURIComponent(token)}`)).data as SharedPlan
 }
+
+// ---------- copying a shared plan ----------
+
+export type CopiedPlan = { plan: Plan; skipped: number }
+
+/** Makes the signed-in visitor their own private, editable copy. */
+export async function copySharedPlan(token: string) {
+  return (await apiClient.post(`/plans/shared/${encodeURIComponent(token)}/copy`)).data as CopiedPlan
+}
+
+const COPY_NOTICE_KEY = 'yatra-plan-copied'
+
+/** Shown once on the new plan, so the traveler knows it is theirs and what changed. */
+export type CopyNotice = { planId: number; from: string; skipped: number; datesDropped: boolean }
+
+export function saveCopyNotice(notice: CopyNotice) {
+  try {
+    window.sessionStorage.setItem(COPY_NOTICE_KEY, JSON.stringify(notice))
+  } catch {
+    // The notice is a nicety: the copy is made either way.
+  }
+}
+
+export function readCopyNotice(planId: number): CopyNotice | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(COPY_NOTICE_KEY) ?? 'null') as CopyNotice | null
+    return saved && saved.planId === planId && typeof saved.from === 'string' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+export function clearCopyNotice() {
+  try {
+    window.sessionStorage.removeItem(COPY_NOTICE_KEY)
+  } catch {
+    // Nothing to clear.
+  }
+}

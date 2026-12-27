@@ -4,7 +4,7 @@ import { getApiErrorMessage, getApiErrorStatus } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { isNetworkError } from '../../lib/offline'
 import { TouristShell } from '../explore/TouristShell'
-import { dayDate, formatPlanDate, getSharedPlan, itemPath, itemPhoto, KIND_ICON, KIND_LABEL, type SharedPlan, type SharedPlanItem } from './api'
+import { copySharedPlan, dayDate, formatPlanDate, getSharedPlan, itemPath, itemPhoto, KIND_ICON, KIND_LABEL, saveCopyNotice, type SharedPlan, type SharedPlanItem } from './api'
 import './trips.css'
 
 type SharedPlanPageProps = {
@@ -56,6 +56,8 @@ export function SharedPlanPage({ token, navigate, onRequireLogin }: SharedPlanPa
   const [plan, setPlan] = useState<SharedPlan | null>(null)
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
+  const [copying, setCopying] = useState(false)
+  const [copyError, setCopyError] = useState('')
   useNoIndex()
 
   useEffect(() => {
@@ -115,6 +117,28 @@ export function SharedPlanPage({ token, navigate, onRequireLogin }: SharedPlanPa
     )
   }
 
+  const copyPlan = () => {
+    if (!user) {
+      onRequireLogin()
+      return
+    }
+    setCopying(true)
+    setCopyError('')
+    copySharedPlan(token)
+      .then(({ plan: mine, skipped }) => {
+        saveCopyNotice({ planId: mine.id, from: plan.owner_first_name, skipped, datesDropped: Boolean(plan.start_date && !mine.start_date) })
+        navigate(`/trips/plans/${mine.id}`)
+      })
+      .catch((copyFailure) => {
+        setCopyError(
+          isNetworkError(copyFailure)
+            ? 'You’re offline. Copy this plan when you’re connected.'
+            : getApiErrorMessage(copyFailure, 'Could not copy this plan.'),
+        )
+        setCopying(false)
+      })
+  }
+
   const days = Array.from({ length: plan.day_count }, (_, index) => index + 1)
   const ideas = plan.items.filter((item) => item.day === null)
   const list = (items: SharedPlanItem[]) => (
@@ -139,7 +163,17 @@ export function SharedPlanPage({ token, navigate, onRequireLogin }: SharedPlanPa
               : `${plan.day_count} day${plan.day_count === 1 ? '' : 's'}, no dates yet`}
           </span>
         </div>
+        <div className="shared-plan-copy">
+          <button type="button" className="tourist-primary" onClick={copyPlan} disabled={copying} aria-describedby="shared-copy-hint">
+            {copying ? 'Copying…' : user ? 'Copy to my trips' : 'Log in to copy'}
+          </button>
+          <span id="shared-copy-hint">
+            {user ? 'Get your own plan to change. Theirs stays as it is.' : 'Get your own copy to change. Theirs stays as it is.'}
+          </span>
+        </div>
       </header>
+
+      {copyError && <p className="explore-error" role="alert">{copyError}</p>}
 
       <div className="plan-layout">
         <div className="plan-days">

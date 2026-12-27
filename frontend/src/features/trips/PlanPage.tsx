@@ -13,6 +13,7 @@ import { TouristShell } from '../explore/TouristShell'
 import { listReservations, RENTAL_STATUS_LABELS, type Reservation } from '../rentals/api'
 import {
   addPlanItem,
+  clearCopyNotice,
   dayDate,
   deletePlan,
   formatPlanDate,
@@ -22,6 +23,7 @@ import {
   KIND_ICON,
   KIND_LABEL,
   movePlanItem,
+  readCopyNotice,
   removePlanItem,
   updatePlan,
   updatePlanItem,
@@ -252,6 +254,12 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
   const [sharing, setSharing] = useState(false)
   // Set when showing the copy saved on this device because the network is unavailable.
   const [offlineCopy, setOfflineCopy] = useState<string | null>(initialCopy?.savedAt ?? null)
+  // Set once, right after copying someone's shared plan.
+  const [copyNotice, setCopyNotice] = useState(() => readCopyNotice(planId))
+
+  useEffect(() => {
+    if (copyNotice) clearCopyNotice()
+  }, [copyNotice])
 
   const show = useCallback((next: Plan) => {
     setPlan(next)
@@ -498,6 +506,25 @@ export function PlanPage({ planId, navigate, onRequireLogin }: PlanPageProps) {
       {sharing && (
         <div id="plan-share-panel">
           <SharePlan plan={plan} disabled={readOnly} onChange={show} onClose={() => setSharing(false)} />
+        </div>
+      )}
+
+      {copyNotice && plan && !offlineCopy && (
+        <div className="plan-copy-note" role="status">
+          <span aria-hidden="true">📋</span>
+          <p>
+            <strong>This is your copy of {copyNotice.from}’s plan.</strong> Change anything you like. Their plan stays as it is, and yours is private until you share it.
+            {copyNotice.datesDropped
+              ? ' Their dates have passed, so pick your own start date above.'
+              : plan.start_date
+                ? ' It has the same dates as theirs. Change them above if you’re going at another time.'
+                : ''}
+            {copyNotice.skipped > 0 &&
+              ` ${copyNotice.skipped} listing${copyNotice.skipped === 1 ? ' is' : 's are'} no longer on YatraOne, so ${copyNotice.skipped === 1 ? 'it was' : 'they were'} left out.`}
+          </p>
+          <button type="button" className="tourist-link-button" onClick={() => setCopyNotice(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 

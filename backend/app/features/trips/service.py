@@ -40,6 +40,13 @@ class PlanView:
 
 
 @dataclass
+class CopiedPlan:
+    view: PlanView
+    # Listings in the shared plan that are no longer public, so they were left out.
+    skipped: int
+
+
+@dataclass
 class PlanSummary:
     plan: TripPlan
     item_count: int
@@ -279,6 +286,48 @@ class TripPlanService:
         if plan is None:
             raise ApplicationError('This shared plan isn’t available. The link may have been turned off.', 404)
         return self._view(plan)
+
+    def copy_shared(self, token: str, user: User) -> CopiedPlan:
+        """Make the visitor their own private, editable copy of a shared plan. The original and its
+        link are untouched, and the copy is not shared."""
+        source = self.shared(token)
+        if self.plans.count_for_user(user.id) >= MAX_PLANS:
+            raise ApplicationError(f'You can keep up to {MAX_PLANS} trip plans. Delete an old one first.', 409)
+        original = source.plan
+        title = original.title
+        if any(plan.title == title for plan in self.plans.list_for_user(user.id)):
+            title = f'Copy of {title}'[:MAX_TITLE].rstrip()
+        now = self.now()
+        # Dates that have already passed are no use to the new traveler.
+        start_date = original.start_date if original.start_date and original.start_date >= now.date() else None
+        plan = TripPlan(
+            user_id=user.id,
+            title=title,
+            start_date=start_date,
+            day_count=original.day_count,
+            notes=original.notes or '',
+            created_at=now,
+            updated_at=now,
+        )
+        skipped = 0
+        for entry in source.items:
+            if not entry.available:
+                skipped += 1
+                continue
+            item = entry.item
+            plan.items.append(
+                TripPlanItem(
+                    kind=item.kind,
+                    ref=item.ref,
+                    day=item.day,
+                    note=item.note or '',
+                    position=len(plan.items) + 1,
+                    created_at=now,
+                )
+            )
+        self.uow.add(plan)
+        self.uow.commit()
+        return CopiedPlan(self.plan(plan.id, user), skipped)
 
     def remove_item(self, plan_id: int, item_id: int, user: User) -> PlanView:
         plan = self._own(plan_id, user)

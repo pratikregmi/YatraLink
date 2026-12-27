@@ -10,6 +10,7 @@ from app.core.errors import ApplicationError
 from app.domain.models import User
 from app.features.auth.dependencies import get_current_user
 from app.features.trips.schemas import (
+    CopiedPlanResponse,
     ItemCreateRequest,
     ItemMoveRequest,
     ItemResponse,
@@ -120,6 +121,19 @@ def shared_plan(token: str, response: Response, service: TripPlanService = Depen
             for entry in view.items
         ],
     )
+
+
+@router.post('/shared/{token}/copy', response_model=CopiedPlanResponse, status_code=status.HTTP_201_CREATED)
+def copy_shared_plan(
+    token: str,
+    current_user: User = Depends(get_current_user),
+    service: TripPlanService = Depends(get_trip_plan_service),
+) -> CopiedPlanResponse:
+    try:
+        copied = service.copy_shared(token, current_user)
+    except ApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    return CopiedPlanResponse(plan=_present(copied.view), skipped=copied.skipped)
 
 
 @router.post('', response_model=PlanResponse, status_code=status.HTTP_201_CREATED)

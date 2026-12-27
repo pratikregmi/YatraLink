@@ -68,6 +68,11 @@ class PlanResponse(BaseModel):
     share_token: str | None = None
 
 
+class CopiedPlanResponse(BaseModel):
+    plan: PlanResponse
+    skipped: int
+
+
 class SharedItemResponse(BaseModel):
     day: int | None
     kind: ItemKind

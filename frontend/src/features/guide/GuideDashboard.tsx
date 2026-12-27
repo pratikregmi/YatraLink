@@ -12,6 +12,7 @@ import { GuideProfileForm } from './GuideProfileForm'
 import { GuideRequests } from './GuideRequests'
 import { GuideVerifications } from './GuideVerifications'
 import { GuideVehicles } from '../rentals/GuideVehicles'
+import { GuideExperiences } from '../experiences/GuideExperiences'
 import { useUnreadMessages } from '../messages/api'
 import './guide.css'
 
@@ -20,7 +21,7 @@ type GuideDashboardProps = {
   onRequireLogin: () => void
 }
 
-type Tab = 'requests' | 'vehicles' | 'profile' | 'verification' | 'availability' | 'reviews'
+type Tab = 'requests' | 'experiences' | 'vehicles' | 'profile' | 'verification' | 'availability' | 'reviews'
 
 const STATUS_BANNERS: Record<string, { tone: string; title: string; text: string }> = {
   pending: {
@@ -174,6 +175,7 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
             {(
               [
                 ['requests', `Requests${newRequests ? ` (${newRequests})` : ''}`],
+                ['experiences', 'Experiences'],
                 ['vehicles', 'Vehicles for rent'],
                 ['profile', 'Edit profile'],
                 ['verification', 'Verification'],
@@ -188,6 +190,7 @@ export function GuideDashboard({ navigate, onRequireLogin }: GuideDashboardProps
           </nav>
 
           {tab === 'requests' && <GuideRequests bookings={bookings} onChanged={load} />}
+          {tab === 'experiences' && <GuideExperiences approved={profile.status === 'approved'} />}
           {tab === 'vehicles' && <GuideVehicles approved={profile.status === 'approved'} />}
           {tab === 'profile' && <GuideProfileForm profile={profile} onSaved={setProfile} />}
           {tab === 'verification' && <GuideVerifications onChanged={load} />}

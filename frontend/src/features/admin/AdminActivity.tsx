@@ -13,6 +13,11 @@ const ACTION_LABELS: Record<string, string> = {
   'vehicle.shown': 'Allowed a vehicle listing again',
   'rental.status_changed': 'Changed a rental reservation',
   'comment.removed': 'Removed a story comment',
+  'experience.approved': 'Approved an experience listing',
+  'experience.sent_back': 'Sent an experience listing back',
+  'experience.hidden': 'Hid an experience listing',
+  'experience.shown': 'Allowed an experience listing again',
+  'experience_booking.status_changed': 'Changed an experience booking',
 }
 
 const DETAIL_LABELS: Record<string, string> = {
@@ -20,7 +25,7 @@ const DETAIL_LABELS: Record<string, string> = {
   role: 'role',
   status: 'status',
   type: 'check',
-  title: 'vehicle',
+  title: 'listing',
   story: 'story',
   reason: 'reason',
 }

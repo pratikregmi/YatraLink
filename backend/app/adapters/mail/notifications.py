@@ -15,6 +15,7 @@ from app.domain.models import (
     BloggerStatus,
     Booking,
     BookingStatus,
+    ExperienceBookingStatus,
     Provider,
     ProviderStatus,
     RentalStatus,
@@ -257,6 +258,90 @@ class EmailNotifier:
                 link=link,
             ),
         )
+
+    def experience_reviewed(self, experience, *, approved: bool, note: str | None) -> None:
+        guide = experience.provider.user
+        if guide is None or not guide.is_active:
+            return
+        if approved:
+            headline = 'Your experience is approved'
+            paragraphs = [f'“{experience.title}” has been reviewed. Travelers can find it once your guide profile is live and the listing is switched on.']
+        else:
+            headline = 'Your experience needs a few changes'
+            paragraphs = [f'“{experience.title}” was reviewed but isn’t live yet.']
+            if note:
+                paragraphs.append(f'Note from the reviewer: “{note}”')
+            paragraphs.append('Edit the listing and it will be reviewed again.')
+        self._send(
+            recipient=guide.email,
+            content=notification_email(
+                full_name=guide.full_name,
+                subject=f'{headline} · YatraOne',
+                headline=headline,
+                paragraphs=paragraphs,
+                button_label='Open your dashboard',
+                link=self._link('/guide'),
+            ),
+        )
+
+    def experience_requested(self, booking) -> None:
+        experience = booking.experience
+        guide = experience.provider.user
+        tourist = booking.tourist
+        people = f'{booking.people} {"person" if booking.people == 1 else "people"}'
+        paragraphs = [f'{tourist.full_name} would like to join “{experience.title}” on {_day(booking.day)} ({people}).']
+        if booking.notes:
+            paragraphs.append(f'Their message: “{booking.notes}”')
+        paragraphs.append('Open your dashboard to accept or decline the request.')
+        self._send(
+            recipient=guide.email,
+            content=notification_email(
+                full_name=guide.full_name,
+                subject=f'Request for {experience.title}',
+                headline='You have a new experience request',
+                paragraphs=paragraphs,
+                button_label='Review the request',
+                link=self._link('/guide'),
+            ),
+        )
+
+    def experience_booking_status_changed(self, booking, *, changed_by_owner: bool) -> None:
+        experience = booking.experience
+        guide = experience.provider.user
+        tourist = booking.tourist
+        when = _day(booking.day)
+        if changed_by_owner:
+            messages = {
+                ExperienceBookingStatus.ACCEPTED: ('confirmed your place on', 'Your experience is confirmed'),
+                ExperienceBookingStatus.DECLINED: ('could not take your request for', 'Your experience request was declined'),
+                ExperienceBookingStatus.CANCELLED: ('cancelled your place on', 'Your experience was cancelled'),
+            }
+            if booking.status not in messages:
+                return
+            action, headline = messages[booking.status]
+            self._send(
+                recipient=tourist.email,
+                content=notification_email(
+                    full_name=tourist.full_name,
+                    subject=f'{headline} · YatraOne',
+                    headline=headline,
+                    paragraphs=[f'{guide.full_name} {action} “{experience.title}” on {when}.'],
+                    button_label='Open My trips',
+                    link=self._link('/trips'),
+                ),
+            )
+        elif booking.status == ExperienceBookingStatus.CANCELLED:
+            self._send(
+                recipient=guide.email,
+                content=notification_email(
+                    full_name=guide.full_name,
+                    subject=f'{tourist.full_name} cancelled an experience',
+                    headline='An experience booking was cancelled',
+                    paragraphs=[f'{tourist.full_name} cancelled their place on “{experience.title}” on {when}.'],
+                    button_label='Open your dashboard',
+                    link=self._link('/guide'),
+                ),
+            )
 
     def message_received(self, conversation, *, sender, recipient, preview: str) -> None:
         if recipient is None or not recipient.is_active:

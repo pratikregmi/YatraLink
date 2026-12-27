@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { cancelBooking, listMyBookings, reviewBooking, type Booking } from './api'
 import { BOOKING_STATUS_LABELS, CATEGORY_LABELS, formatDay, formatLastDay, initials } from './labels'
 import { TripRentals } from '../rentals/TripRentals'
+import { TripExperiences } from '../experiences/TripExperiences'
 import { PlansSection } from '../trips/PlansSection'
 import { getSavedSummaries, isOffline } from '../../lib/offline'
 import { TouristShell } from './TouristShell'
@@ -215,6 +216,7 @@ export function TripsPage({ navigate, onRequireLogin }: TripsPageProps) {
           </>
         )}
 
+        <TripExperiences navigate={navigate} />
         <TripRentals navigate={navigate} />
       </section>
     </TouristShell>

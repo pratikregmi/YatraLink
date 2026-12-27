@@ -7,7 +7,7 @@ import '../../features/messages/messages.css'
 import { Logo } from '../brand/Logo'
 import './site-header.css'
 
-export type HeaderSection = 'home' | 'explore' | 'stays' | 'rentals' | 'food' | 'cultures' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'messages' | 'none'
+export type HeaderSection = 'home' | 'explore' | 'experiences' | 'stays' | 'rentals' | 'food' | 'cultures' | 'blogs' | 'blogger' | 'trips' | 'guide' | 'admin' | 'messages' | 'none'
 
 type SiteHeaderProps = {
   navigate: (path: string) => void
@@ -29,6 +29,7 @@ export function SiteHeader({ navigate, active = 'none', onGetStarted, placement 
   const items: NavItem[] = [
     { label: 'Home', section: 'home', path: '/' },
     { label: 'Explore Nepal', section: 'explore', path: '/explore' },
+    { label: 'Experiences', section: 'experiences', path: '/experiences' },
     { label: 'Stays', section: 'stays', path: '/stays' },
     { label: 'Rentals', section: 'rentals', path: '/rentals' },
     { label: 'Food', section: 'food', path: '/food' },

@@ -18,6 +18,8 @@ import { FoodPage } from './features/food/FoodPage'
 import { TasteStrip } from './features/food/TasteStrip'
 import { StaysPage } from './features/stays/StaysPage'
 import { RentalsPage } from './features/rentals/RentalsPage'
+import { ExperiencesPage } from './features/experiences/ExperiencesPage'
+import { ExperiencePage } from './features/experiences/ExperiencePage'
 import { StaysStrip } from './features/stays/StaysStrip'
 import { CreditsPage } from './features/explore/CreditsPage'
 import { DestinationPage } from './features/explore/DestinationPage'
@@ -86,8 +88,8 @@ const REVEAL_SELECTOR = [
   '.footer-main > *',
 ].join(', ')
 
-const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/reset-password', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits', '/messages', '/safety']
-const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/', '/messages/']
+const NON_LANDING_PATHS = ['/account', '/provider/onboarding', '/verify-email', '/reset-password', '/explore', '/trips', '/guide', '/admin', '/credits', '/blogs', '/blogger', '/food', '/stays', '/cultures', '/permits', '/messages', '/safety', '/experiences']
+const NON_LANDING_PREFIXES = ['/explore/', '/guides/', '/blogs/', '/blogger/', '/cultures/', '/trips/', '/messages/', '/experiences/']
 
 function isLandingPath(pathname: string) {
   return !NON_LANDING_PATHS.includes(pathname) && !NON_LANDING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
@@ -216,6 +218,7 @@ function App() {
 
   const exploreRoute = path.match(/^\/explore\/([a-z0-9-]+)\/?$/)
   const guideRoute = path.match(/^\/guides\/(\d+)\/?$/)
+  const experienceRoute = path.match(/^\/experiences\/(\d+)\/?$/)
   const blogAuthorRoute = path.match(/^\/blogs\/authors\/(\d+)\/?$/)
   const blogPostRoute = blogAuthorRoute ? null : path.match(/^\/blogs\/([a-z0-9-]+)\/?$/)
   const cultureRoute = path.match(/^\/cultures\/([a-z0-9-]+)\/?$/)
@@ -328,6 +331,14 @@ function App() {
 
   if (path === '/stays') {
     return <StaysPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (path === '/experiences') {
+    return <ExperiencesPage navigate={navigate} onRequireLogin={requireTravelerLogin} />
+  }
+
+  if (experienceRoute) {
+    return <ExperiencePage key={experienceRoute[1]} id={Number(experienceRoute[1])} navigate={navigate} onRequireLogin={requireTravelerLogin} />
   }
 
   if (path === '/rentals') {

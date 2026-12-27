@@ -13,6 +13,8 @@ import { AdminComments } from './AdminComments'
 import { AdminMessages } from './AdminMessages'
 import { AdminProviders } from './AdminProviders'
 import { AdminRentals } from './AdminRentals'
+import { AdminExperiences } from '../experiences/AdminExperiences'
+import { listExperiencesForReview } from '../experiences/api'
 import { AdminReviews } from './AdminReviews'
 import { AdminUsers } from './AdminUsers'
 
@@ -20,7 +22,7 @@ type AdminPageProps = {
   navigate: (path: string) => void
 }
 
-type Tab = 'guides' | 'users' | 'bookings' | 'rentals' | 'reviews' | 'stories' | 'comments' | 'messages' | 'activity'
+type Tab = 'guides' | 'users' | 'bookings' | 'experiences' | 'rentals' | 'reviews' | 'stories' | 'comments' | 'messages' | 'activity'
 
 function AdminLoginScreen({ navigate }: { navigate: (path: string) => void }) {
   const { user, login, logout } = useAuth()
@@ -127,12 +129,16 @@ export function AdminPage({ navigate }: AdminPageProps) {
   const { user, loading } = useAuth()
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [blogSummary, setBlogSummary] = useState<BlogAdminSummary | null>(null)
+  const [experiencesWaiting, setExperiencesWaiting] = useState(0)
   const [tab, setTab] = useState<Tab>('guides')
   const isAdmin = user?.role === 'ADMIN'
 
   const refresh = useCallback(() => {
     getOverview().then(setOverview).catch(() => undefined)
     getBlogSummary().then(setBlogSummary).catch(() => undefined)
+    listExperiencesForReview()
+      .then((items) => setExperiencesWaiting(items.length))
+      .catch(() => undefined)
   }, [])
 
   useEffect(() => {
@@ -240,6 +246,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
             ['guides', `Guides${pendingGuides ? ` (${pendingGuides} waiting)` : ''}`],
             ['users', 'Accounts'],
             ['bookings', 'Bookings'],
+            ['experiences', `Experiences${experiencesWaiting ? ` (${experiencesWaiting} waiting)` : ''}`],
             ['rentals', `Rentals${openRentals ? ` (${openRentals} open)` : ''}`],
             ['reviews', 'Reviews'],
             ['stories', `Stories${storiesWaiting ? ` (${storiesWaiting} waiting)` : ''}`],
@@ -257,6 +264,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
       {tab === 'guides' && <AdminProviders onChanged={refresh} />}
       {tab === 'users' && <AdminUsers />}
       {tab === 'bookings' && <AdminBookings />}
+      {tab === 'experiences' && <AdminExperiences navigate={navigate} onChanged={refresh} />}
       {tab === 'rentals' && <AdminRentals onChanged={refresh} />}
       {tab === 'reviews' && <AdminReviews onChanged={refresh} />}
       {tab === 'stories' && <AdminBlogs navigate={navigate} onChanged={refresh} />}

@@ -97,6 +97,32 @@ class RentalStatus(str, Enum):
     COMPLETED = 'completed'
 
 
+class ExperienceCategory(str, Enum):
+    COOKING = 'cooking'
+    CRAFT = 'craft'
+    WALK = 'walk'
+    NATURE = 'nature'
+    SPIRITUAL = 'spiritual'
+    ADVENTURE = 'adventure'
+    OTHER = 'other'
+
+
+class ExperienceStatus(str, Enum):
+    """Admin review of a listing. Only APPROVED listings can be public."""
+
+    PENDING = 'pending'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+
+
+class ExperienceBookingStatus(str, Enum):
+    REQUESTED = 'requested'
+    ACCEPTED = 'accepted'
+    DECLINED = 'declined'
+    CANCELLED = 'cancelled'
+    COMPLETED = 'completed'
+
+
 def _value_enum(enum_class: type[Enum]) -> SqlEnum:
     return SqlEnum(
         enum_class,
@@ -596,6 +622,89 @@ class VehicleReservation(Base):
     @property
     def days(self) -> int:
         return (self.last_day - self.first_day).days + 1
+
+
+class Experience(Base):
+    """A short local experience a guide runs, such as a cooking class or a heritage walk.
+    An admin approves each listing before travelers can see it."""
+
+    __tablename__ = 'experiences'
+
+    id = Column(Integer, primary_key=True, index=True)
+    provider_id = Column(Integer, ForeignKey('providers.id', ondelete='RESTRICT'), nullable=False, index=True)
+    category = Column(_value_enum(ExperienceCategory), nullable=False, index=True)
+    title = Column(String(120), nullable=False)
+    summary = Column(String(300), nullable=False)
+    description = Column(Text, nullable=False)
+    destination_slug = Column(String(60), nullable=False, index=True)
+    meeting_point = Column(String(160), nullable=False)
+    duration_minutes = Column(Integer, nullable=False)
+    # Nepalese rupees per person, set by the guide.
+    price_per_person = Column(Numeric(10, 2), nullable=False)
+    max_group = Column(Integer, nullable=False)
+    # Weekdays it runs, Monday = 0, as a comma-separated list such as "0,2,5".
+    run_days = Column(String(20), nullable=False)
+    start_time = Column(String(5), nullable=True)
+    includes = Column(Text, nullable=True)
+    status = Column(_value_enum(ExperienceStatus), nullable=False, default=ExperienceStatus.PENDING, index=True)
+    review_note = Column(Text, nullable=True)
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    # The guide can pause a listing; an admin can hide one, and only an admin can show it again.
+    is_active = Column(Boolean, nullable=False, default=True)
+    hidden_by_admin = Column(Boolean, nullable=False, default=False, server_default=false())
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    provider = relationship('Provider')
+
+    @property
+    def weekdays(self) -> list[int]:
+        return sorted({int(part) for part in (self.run_days or '').split(',') if part.strip().isdigit()})
+
+
+class ExperienceBooking(Base):
+    """A traveler's request for places on an experience on one day."""
+
+    __tablename__ = 'experience_bookings'
+
+    id = Column(Integer, primary_key=True, index=True)
+    experience_id = Column(Integer, ForeignKey('experiences.id', ondelete='RESTRICT'), nullable=False, index=True)
+    tourist_id = Column(Integer, ForeignKey('users.id', ondelete='RESTRICT'), nullable=False, index=True)
+    day = Column(Date, nullable=False, index=True)
+    people = Column(Integer, nullable=False)
+    status = Column(
+        _value_enum(ExperienceBookingStatus), nullable=False, default=ExperienceBookingStatus.REQUESTED, index=True,
+    )
+    price_snapshot = Column(Numeric(10, 2), nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    experience = relationship('Experience')
+    tourist = relationship('User', foreign_keys=[tourist_id])
 
 
 class StoryLike(Base):
